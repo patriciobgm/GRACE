@@ -1,4 +1,5 @@
 from datetime import timedelta
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -33,7 +34,8 @@ def generate_analysis(*, user, analysis_type, entity=None, request=None):
         facts={"obligation_code":entity.obligation_code,"title":entity.title,"description":entity.description,"requirements":entity.requirements,"due_date":entity.due_date,"status":entity.status,"evidence":list(entity.evidence.values("title","review_status")),"findings":list(entity.findings.values("finding_number","severity","status"))}; refs=[entity.obligation_code]
     else: raise ValueError("Analysis type and entity do not match")
     provider=get_provider(); output=provider.generate(analysis_type=analysis_type,facts=facts)
-    analysis=AIAnalysis.objects.create(analysis_type=analysis_type,related_entity_type=entity.__class__.__name__ if entity else "",related_entity_id=str(entity.pk) if entity else "",requested_by=user,input_snapshot=facts,provider=provider.name,model_name=getattr(provider,"model_name", "mock-advisory-v1"),generated_response=output,evidence_references=refs)
+    model_name = "mock-advisory-v1" if provider.name == "mock" else settings.AI_MODEL
+    analysis=AIAnalysis.objects.create(analysis_type=analysis_type,related_entity_type=entity.__class__.__name__ if entity else "",related_entity_id=str(entity.pk) if entity else "",requested_by=user,input_snapshot=facts,provider=provider.name,model_name=model_name,generated_response=output,evidence_references=refs)
     record_activity(actor=user,instance=analysis,action="AI_ANALYSIS_GENERATED",description=f"Generated {analysis_type} advisory analysis",request=request)
     return analysis
 

@@ -52,7 +52,13 @@ Open `http://localhost:5173`. API documentation is available at `http://localhos
 
 ## AI configuration
 
-The default `AI_PROVIDER=mock` requires no external service. To use OpenAI, set `AI_PROVIDER=openai`, `AI_MODEL`, and `OPENAI_API_KEY` in the backend environment. Keys and record content are never logged. Controlled prompts treat stored text as untrusted data and send only the structured record snapshot needed for an analysis.
+GRACE supports three interchangeable advisory providers:
+
+- `ollama` — recommended no-per-request-cost local provider for development and institutional demonstrations. The example configuration uses `qwen3:4b`.
+- `mock` — deterministic offline fallback used by automated tests and demonstrations that do not need generative output.
+- `openai` — optional hosted provider requiring an API key.
+
+Install Ollama, run `ollama pull qwen3:4b`, and set `AI_PROVIDER=ollama`. Controlled prompts treat stored text as untrusted data and send only the structured record snapshot required for analysis. Provider, model, input snapshot, response, and human review are retained for traceability.
 
 ## Tests
 

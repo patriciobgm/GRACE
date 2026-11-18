@@ -14,6 +14,17 @@ pytest
 
 Use `config.settings.development` locally and `config.settings.production` in deployment. Environment variables are documented in `.env.example`. PostgreSQL is required for normal operation; the test settings use SQLite only to isolate automated domain tests.
 
+## Local AI with Ollama
+
+The development environment can use a free local model without an external API key:
+
+```bash
+ollama pull qwen3:4b
+ollama serve
+```
+
+Configure `.env` with `AI_PROVIDER=ollama`, `AI_MODEL=qwen3:4b`, and `OLLAMA_BASE_URL=http://localhost:11434`. Use `qwen3:1.7b` on lower-memory machines, or `AI_PROVIDER=mock` when a generative provider is not available.
+
 The monitoring command can be invoked by cron or Windows Task Scheduler. Celery and Redis are intentionally not required for this MVP.
 
 ## API areas

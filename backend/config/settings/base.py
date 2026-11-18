@@ -73,6 +73,8 @@ SPECTACULAR_SETTINGS = {"TITLE": "GRACE API", "DESCRIPTION": "Governance, Risk a
 AI_PROVIDER = os.getenv("AI_PROVIDER", "mock")
 AI_MODEL = os.getenv("AI_MODEL", "gpt-4.1-mini")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
+OLLAMA_TIMEOUT_SECONDS = int(os.getenv("OLLAMA_TIMEOUT_SECONDS", "120"))
 MAX_UPLOAD_SIZE = int(os.getenv("MAX_UPLOAD_SIZE", 10 * 1024 * 1024))
 LOGGING = {"version": 1, "disable_existing_loggers": False, "formatters": {"standard": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"}},
            "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "standard"}}, "root": {"handlers": ["console"], "level": "INFO"}}
