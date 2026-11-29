@@ -1,5 +1,51 @@
-import {useState} from 'react'; import {Alert,Box,Button,Card,CardContent,FormControl,InputLabel,MenuItem,Select,Stack,Typography} from '@mui/material'; import {useMutation,useQueryClient} from '@tanstack/react-query'; import {api} from '../api/client';
-import {toTitleCase} from '../utils/text';
-type Analysis={id:string;generated_response:string;human_review_status:string;provider:string;model_name:string};
-export default function AIDecisionPage(){const [type,setType]=useState('EXECUTIVE_BRIEF');const [result,setResult]=useState<Analysis|null>(null);const qc=useQueryClient();const mutation=useMutation({mutationFn:async()=> (await api.post<Analysis>('/ai/analyses/generate/',{analysis_type:type})).data,onSuccess:data=>{setResult(data);qc.invalidateQueries({queryKey:['ai']})}});return <Box sx={{p:3,maxWidth:900}}><Typography variant="h4">AI Decision Support</Typography><Typography color="text.secondary" sx={{mb:3}}>AI interprets verified GRACE data. It does not make institutional decisions.</Typography><Card><CardContent><Stack direction={{xs:'column',sm:'row'}} spacing={2}><FormControl sx={{minWidth:280}}><InputLabel>Analysis</InputLabel><Select label="Analysis" value={type} onChange={e=>setType(e.target.value)}><MenuItem value="EXECUTIVE_BRIEF">Executive GRC Brief</MenuItem></Select></FormControl><Button variant="contained" onClick={()=>mutation.mutate()} disabled={mutation.isPending}>{mutation.isPending?'Generating…':'Generate Advisory Brief'}</Button></Stack>{mutation.error&&<Alert severity="error" sx={{mt:2}}>The advisory could not be generated. Confirm that the configured provider is available.</Alert>}</CardContent></Card>{result&&<Card sx={{mt:3}}><CardContent><Alert severity="warning" sx={{mb:2}}>AI-generated recommendation — requires human validation.</Alert><Typography sx={{whiteSpace:'pre-wrap'}}>{result.generated_response}</Typography><Stack direction="row" spacing={2} sx={{mt:2}}><Typography variant="caption" color="text.secondary">Provider: {toTitleCase(result.provider)}</Typography><Typography variant="caption" color="text.secondary">Model: {result.model_name}</Typography><Typography variant="caption" color="text.secondary">Record: {result.id}</Typography></Stack></CardContent></Card>}</Box>}
+import { Alert, Box, Button, Card, CardContent, Stack, Typography } from '@mui/material';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate } from 'react-router-dom';
+import { api } from '../api/client';
+import { useAuth } from '../auth/useAuth';
+import { PageHeader } from '../components/PageHeader';
 
+type AnalysisRequest =
+  | { analysis_type: 'EXECUTIVE_BRIEF' }
+  | { analysis_type: 'COMPLIANCE' | 'RISK'; entity_id: string };
+
+export function GenerateAdvisoryButton({ request, label }: { request: AnalysisRequest; label: string }) {
+  const navigate = useNavigate();
+  const cache = useQueryClient();
+  const generate = useMutation({
+    mutationFn: async () => (await api.post<{ id: string }>('/ai/analyses/generate/', request)).data,
+    onSuccess: ({ id }) => {
+      void cache.invalidateQueries({ queryKey: ['ai'] });
+      void cache.invalidateQueries({ queryKey: ['dashboard'] });
+      navigate(`/ai/reviews/${id}`);
+    },
+  });
+  return <Stack spacing={1} alignItems="flex-start">
+    <Button variant="contained" onClick={() => generate.mutate()} disabled={generate.isPending}>
+      {generate.isPending ? 'Generating Advice…' : label}
+    </Button>
+    {generate.isError && <Alert severity="error">Unable to generate advice. Check your access and the configured provider.</Alert>}
+  </Stack>;
+}
+
+export default function AIDecisionPage() {
+  const { user } = useAuth();
+  const canGenerate = ['GRC_ADMIN', 'EXECUTIVE', 'COMPLIANCE_OFFICER', 'AUDITOR'].includes(user?.role ?? '');
+  return <Box sx={{ p: { xs: 2, md: 3.5 } }}>
+    <PageHeader title="AI Decision Support" subtitle="Review the source records and rule-based summary before acting on AI advice."
+      action={<Button component={Link} to="/ai/history">Open Review History</Button>}/>
+    <Card><CardContent>
+      <Stack spacing={1.5} alignItems="flex-start">
+        {canGenerate && <>
+          <Typography variant="h5">Executive GRC Brief</Typography>
+          <GenerateAdvisoryButton request={{ analysis_type: 'EXECUTIVE_BRIEF' }} label="Generate Executive Brief"/>
+        </>}
+        <Typography>For advice on a single record, open an obligation or a risk you can access.</Typography>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+          <Button component={Link} to="/compliance/obligations">Open Obligations</Button>
+          <Button component={Link} to="/risks">Open Risk Register</Button>
+        </Stack>
+      </Stack>
+    </CardContent></Card>
+  </Box>;
+}

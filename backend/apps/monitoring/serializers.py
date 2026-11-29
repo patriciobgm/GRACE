@@ -1,12 +1,26 @@
-from django.utils import timezone
 from rest_framework import serializers
-from .models import MonitoringAlert
-class MonitoringAlertSerializer(serializers.ModelSerializer):
-    office_name=serializers.CharField(source="office.name",read_only=True)
-    class Meta: model=MonitoringAlert; fields="__all__"; read_only_fields=["alert_type","severity","title","description","related_entity_type","related_entity_id","office","generated_at","due_date","fingerprint","acknowledged_by","acknowledged_at","resolved_at"]
-    def update(self,instance,data):
-        status=data.get("status",instance.status)
-        if status=="ACKNOWLEDGED" and instance.status=="OPEN": instance.acknowledged_by=self.context["request"].user; instance.acknowledged_at=timezone.now()
-        if status=="RESOLVED": instance.resolved_at=timezone.now()
-        instance.status=status; instance.save(); return instance
 
+from .access import can_acknowledge_alert
+from .models import MonitoringAlert
+
+
+class MonitoringAlertSerializer(serializers.ModelSerializer):
+    office_name = serializers.CharField(source="office.name", read_only=True, default=None)
+    acknowledged_by_name = serializers.SerializerMethodField()
+    can_acknowledge = serializers.SerializerMethodField()
+
+    class Meta:
+        model = MonitoringAlert
+        fields = "__all__"
+        read_only_fields = [field.name for field in MonitoringAlert._meta.fields]
+
+    def get_acknowledged_by_name(self, alert):
+        user = alert.acknowledged_by
+        return (user.get_full_name() or user.username) if user else None
+
+    def get_can_acknowledge(self, alert):
+        return alert.status == MonitoringAlert.Status.OPEN and can_acknowledge_alert(self.context["request"].user)
+
+
+class AcknowledgeAlertSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=[MonitoringAlert.Status.ACKNOWLEDGED])

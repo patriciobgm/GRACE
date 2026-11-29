@@ -36,6 +36,7 @@ class Risk(UUIDTimeStampedModel):
 class RiskMitigationAction(UUIDTimeStampedModel):
     class Status(models.TextChoices):
         NOT_STARTED="NOT_STARTED","Not Started"; IN_PROGRESS="IN_PROGRESS","In Progress"; COMPLETED="COMPLETED","Completed"; OVERDUE="OVERDUE","Overdue"; CANCELLED="CANCELLED","Cancelled"
+    TERMINAL_STATUSES = (Status.COMPLETED, Status.CANCELLED)
     risk = models.ForeignKey(Risk, on_delete=models.CASCADE, related_name="mitigations")
     action = models.TextField()
     responsible_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)

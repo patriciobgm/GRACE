@@ -1,18 +1,66 @@
-from rest_framework import decorators,response,viewsets,serializers
-from apps.accounts.permissions import IsGRCAdministrator
-from apps.core.services import record_activity
-from .models import MonitoringAlert
-from .serializers import MonitoringAlertSerializer
-from .services import run_monitoring
-class RunMonitoringSerializer(serializers.Serializer):
-    pass
-class MonitoringAlertViewSet(viewsets.ModelViewSet):
-    queryset=MonitoringAlert.objects.select_related("office","acknowledged_by"); serializer_class=MonitoringAlertSerializer
-    http_method_names=["get","patch","head","options"]; filterset_fields=["status","severity","alert_type","office"]; search_fields=["title","description"]; ordering_fields=["generated_at","severity","due_date"]
-class RunMonitoringViewSet(viewsets.ViewSet):
-    permission_classes=[IsGRCAdministrator]
-    serializer_class=RunMonitoringSerializer
-    def create(self,request):
-        count=run_monitoring(); record_activity(actor=request.user,instance=request.user,action="MONITORING_RUN",description=f"Monitoring generated {count} new alerts",request=request)
-        return response.Response({"created_alerts":count,"message":"Deterministic monitoring completed."})
+from django.db import transaction
+from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema
+from rest_framework import decorators, response, serializers, viewsets
+from rest_framework.exceptions import PermissionDenied, ValidationError
 
+from apps.accounts.permissions import IsGRCAdministrator
+from apps.core.models import ActivityHistory
+from apps.core.serializers import ActivityHistorySerializer
+from apps.core.services import record_activity
+from .access import can_acknowledge_alert, visible_alerts
+from .models import MonitoringAlert
+from .serializers import AcknowledgeAlertSerializer, MonitoringAlertSerializer
+from .services import acknowledge_alert, reconcile_alerts
+
+
+class MonitoringAlertViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = MonitoringAlert.objects.select_related("office", "acknowledged_by").order_by("-generated_at", "-pk")
+    serializer_class = MonitoringAlertSerializer
+    filterset_fields = ["status", "severity", "alert_type", "office", "related_entity_id"]
+    search_fields = ["title", "description"]
+    ordering_fields = ["generated_at", "severity", "due_date"]
+
+    def get_queryset(self):
+        return visible_alerts(super().get_queryset(), self.request.user)
+
+    @extend_schema(request=AcknowledgeAlertSerializer, responses=MonitoringAlertSerializer)
+    @transaction.atomic
+    def partial_update(self, request, pk=None):
+        visible = self.get_object()
+        if not can_acknowledge_alert(request.user):
+            raise PermissionDenied("You cannot acknowledge this alert.")
+        data = AcknowledgeAlertSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        alert = get_object_or_404(
+            visible_alerts(MonitoringAlert.objects.select_for_update(), request.user), pk=visible.pk,
+        )
+        if alert.status == MonitoringAlert.Status.RESOLVED:
+            raise ValidationError("This alert has already been resolved.")
+        if alert.status == MonitoringAlert.Status.OPEN:
+            acknowledge_alert(alert, actor=request.user, request=request)
+        return response.Response(self.get_serializer(alert).data)
+
+    @extend_schema(responses=ActivityHistorySerializer(many=True))
+    @decorators.action(detail=True, methods=["get"])
+    def activity(self, request, pk=None):
+        alert = self.get_object()
+        events = ActivityHistory.objects.filter(entity_type="MonitoringAlert", entity_id=str(alert.pk))
+        events = events.select_related("actor").order_by("created_at", "pk")
+        return response.Response(ActivityHistorySerializer(events, many=True).data)
+
+
+class RunMonitoringViewSet(viewsets.ViewSet):
+    permission_classes = [IsGRCAdministrator]
+    serializer_class = serializers.Serializer
+
+    def create(self, request):
+        result = reconcile_alerts(actor=request.user, request=request)
+        record_activity(
+            actor=request.user, instance=request.user, action="MONITORING_RUN",
+            description=f"Monitoring created {result.created} and resolved {result.resolved} alert(s).", request=request,
+        )
+        return response.Response({
+            "created_alerts": result.created, "resolved_alerts": result.resolved,
+            "message": "Deterministic monitoring completed.",
+        })

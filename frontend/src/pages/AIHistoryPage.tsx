@@ -1,5 +1,52 @@
-import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query'; import {Box,Button,Card,CardContent,Stack,Typography} from '@mui/material'; import {api,getResults} from '../api/client'; import {Loading,ErrorState,EmptyState} from '../components/States'; import {StatusChip} from '../components/StatusChip';
-import {toTitleCase} from '../utils/text';
-type Analysis={id:string;analysis_type:string;generated_response:string;human_review_status:string;requested_at:string;provider:string;model_name:string};
-export default function AIHistoryPage(){const qc=useQueryClient();const q=useQuery({queryKey:['ai'],queryFn:async()=>getResults<Analysis>((await api.get('/ai/analyses/')).data)});const review=useMutation({mutationFn:async({id,status}:{id:string;status:string})=>api.post(`/ai/analyses/${id}/review/`,{status,comments:'Reviewed through GRACE.'}),onSuccess:()=>qc.invalidateQueries({queryKey:['ai']})});if(q.isLoading)return <Loading/>;if(q.error)return <ErrorState/>;return <Box sx={{p:3}}><Typography variant="h4">AI Review History</Typography><Typography color="text.secondary" sx={{mb:3}}>Advisory outputs and accountable human validation</Typography><Stack spacing={2}>{q.data?.map(a=><Card key={a.id}><CardContent><Stack direction={{xs:'column',sm:'row'}} gap={1} justifyContent="space-between"><Box><Typography variant="h6">{toTitleCase(a.analysis_type)}</Typography><Typography variant="caption" color="text.secondary">{toTitleCase(a.provider)} · {a.model_name} · {new Date(a.requested_at).toLocaleString()}</Typography></Box><StatusChip value={a.human_review_status}/></Stack><Typography sx={{my:2,whiteSpace:'pre-wrap'}}>{a.generated_response}</Typography>{a.human_review_status==='PENDING_REVIEW'&&<Stack direction="row" spacing={1}><Button onClick={()=>review.mutate({id:a.id,status:'ACCEPTED'})}>Accept</Button><Button color="error" onClick={()=>review.mutate({id:a.id,status:'REJECTED'})}>Reject</Button></Stack>}</CardContent></Card>)}{!q.data?.length&&<EmptyState message="No AI analyses have been generated."/>}</Stack></Box>}
+import { useState } from 'react';
+import { Box, Button, Card, CardContent, Stack, Typography } from '@mui/material';
+import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { api, type Page } from '../api/client';
+import { PageHeader } from '../components/PageHeader';
+import { EmptyState, ErrorState, Loading } from '../components/States';
+import { StatusChip } from '../components/StatusChip';
+import { toTitleCase } from '../utils/text';
 
+type Analysis = {
+  id: string;
+  analysis_type: string;
+  human_review_status: string;
+  requested_at: string;
+  provider: string;
+  model_name: string;
+  input_snapshot: { title?: string };
+};
+
+export default function AIHistoryPage() {
+  const [page, setPage] = useState(1);
+  const history = useQuery({
+    queryKey: ['ai', 'history', page],
+    queryFn: async () => (await api.get<Page<Analysis>>('/ai/analyses/', { params: { page } })).data,
+  });
+  return <Box sx={{ p: { xs: 2, md: 3.5 } }}>
+    <PageHeader title="AI Review History" subtitle="Open an advisory record to inspect its sources, comparison, and review."/>
+    {history.isPending && <Loading/>}
+    {history.isError && <ErrorState message="Unable to load the AI review history."/>}
+    {history.data?.results.length === 0 && <EmptyState message="No analyses are available."/>}
+    <Stack spacing={1.5}>
+      {history.data?.results.map(item => <Card key={item.id}><CardContent>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'center' }}>
+          <Box sx={{ flex: 1 }}>
+            <Typography variant="h6">{item.input_snapshot.title || toTitleCase(item.analysis_type)}</Typography>
+            <Typography variant="body2" color="text.secondary">
+              {toTitleCase(item.provider)} · {item.model_name} · {new Date(item.requested_at).toLocaleString()}
+            </Typography>
+          </Box>
+          <StatusChip value={item.human_review_status}/>
+          <Button component={Link} to={`/ai/reviews/${item.id}`}>Open Advisory</Button>
+        </Stack>
+      </CardContent></Card>)}
+      {history.data && (history.data.previous || history.data.next) && <Stack direction="row" spacing={1} alignItems="center">
+        <Button disabled={!history.data.previous} onClick={() => setPage(page - 1)}>Previous</Button>
+        <Typography>Page {page}</Typography>
+        <Button disabled={!history.data.next} onClick={() => setPage(page + 1)}>Next</Button>
+      </Stack>}
+    </Stack>
+  </Box>;
+}

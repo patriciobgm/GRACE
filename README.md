@@ -22,6 +22,30 @@ GRACE is a centralized institutional GRC application for governance accountabili
 
 ## Development setup
 
+### Docker Compose on your Mac
+
+Start Docker Desktop. From the project root, run:
+
+```bash
+docker compose up -d --build
+docker compose ps -a
+```
+
+Open [GRACE](http://localhost:8090). Compose runs the frontend, Django, PostgreSQL, scheduled monitoring, and Ollama. On the first startup, Django applies migrations and seeds an empty database with demo accounts. The Ollama setup job downloads `qwen3:4b` into a Docker volume. The web app can open while the model downloads.
+
+```bash
+docker compose exec ollama ollama list
+docker compose exec backend python manage.py run_monitoring
+```
+
+Follow the first model download with `docker compose logs -f ollama-model`. Stop the stack with `docker compose down`.
+
+PostgreSQL data, private evidence, and Ollama models persist across `docker compose down`. This is a separate database from the manually run SQLite or PostgreSQL setup. Default monitoring runs every 15 minutes, and GRC administrators can trigger it immediately in the UI. Ollama runs with Alpine's CPU package in this Docker configuration.
+
+To change local settings, create a `.env` file at the project root and set `GRACE_WEB_PORT`, `GRACE_AI_MODEL`, or `GRACE_MONITOR_INTERVAL_SECONDS`. To set up a clean pilot database, set `GRACE_SEED_DEMO=0` before the first startup and create your participant accounts instead. Set a unique `GRACE_SECRET_KEY` and `GRACE_DB_PASSWORD` before initializing a pilot database. The web port is bound to your Mac's loopback interface.
+
+### Manual development
+
 PostgreSQL is the primary database. Create a `grace` database/user, then copy the environment template and supply local values.
 
 ```bash

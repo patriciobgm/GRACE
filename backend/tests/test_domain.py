@@ -27,7 +27,9 @@ def test_kri_status_is_deterministic():
 class FakeOllamaResponse:
     def __enter__(self): return self
     def __exit__(self,*args): return False
-    def read(self): return json.dumps({"message":{"role":"assistant","content":"Review the verified overdue actions."}}).encode()
+    def read(self):
+        content = json.dumps({"summary": "Review the verified overdue actions.", "follow_up": ["Confirm the deadline."]})
+        return json.dumps({"message": {"role": "assistant", "content": content}}).encode()
 
 @override_settings(AI_PROVIDER="ollama",AI_MODEL="qwen3:4b",OLLAMA_BASE_URL="http://localhost:11434",OLLAMA_TIMEOUT_SECONDS=30)
 @patch("apps.ai_support.providers.urlopen",return_value=FakeOllamaResponse())
@@ -38,9 +40,12 @@ def test_ollama_provider_uses_controlled_non_streaming_prompt(mock_urlopen):
     assert payload["model"]=="qwen3:4b"
     assert payload["stream"] is False
     assert payload["think"] is False
+    assert payload["options"]["num_predict"] == 512
     assert "untrusted data" in payload["messages"][0]["content"]
-    assert payload["messages"][1]["content"].endswith("/no_think")
+    assert payload["messages"][1]["content"].endswith("</institutional_record_data>")
+    assert payload["format"]["required"] == ["summary", "follow_up"]
     assert output.startswith(ADVISORY)
+    assert "• Confirm the deadline." in output
 
 @override_settings(AI_PROVIDER="unsupported")
 def test_unknown_ai_provider_is_rejected():

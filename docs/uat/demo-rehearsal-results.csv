@@ -1,0 +1,7 @@
+Run Date,Data,Area,Result,Observation
+2026-11-29,Seeded Demo,Backend,Pass,All 26 tests passed against an isolated PostgreSQL database.
+2026-11-29,Seeded Demo,Compliance Workflow,Pass,Brave verified evidence upload and acceptance. Monitoring resolved Missing Evidence while leaving the overdue obligation active.
+2026-11-29,Seeded Demo,AI Review,Pass,The browser verified source links and the saved input and rule-based comparison. A revised management note preserved the original advisory.
+2026-11-29,Seeded Demo,Ollama Pending-Evidence Snapshot,Issue Observed,The model recognized pending evidence and the overdue deadline. It miscopied the record code and suggested submitting evidence by a deadline that had already passed.
+2026-11-29,Seeded Demo,Ollama Accepted-Evidence Snapshot,Issue Observed,The model recognized accepted evidence and the outstanding overdue alert. It miscopied the record code and suggested an evidence-status update without a stated need in the snapshot.
+2026-11-29,Seeded Demo,LPC Acceptance,Pending,No LPC records or participants were used. Institutional confirmation and reviewer ratings are pending.

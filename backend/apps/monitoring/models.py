@@ -7,6 +7,7 @@ class MonitoringAlert(UUIDTimeStampedModel):
         OPEN="OPEN","Open"; ACKNOWLEDGED="ACKNOWLEDGED","Acknowledged"; RESOLVED="RESOLVED","Resolved"
     class Severity(models.TextChoices):
         INFO="INFO","Info"; WARNING="WARNING","Warning"; HIGH="HIGH","High"; CRITICAL="CRITICAL","Critical"
+    ACTIVE_STATUSES = (Status.OPEN, Status.ACKNOWLEDGED)
     alert_type = models.CharField(max_length=80, db_index=True)
     severity = models.CharField(max_length=20, choices=Severity.choices, db_index=True)
     title = models.CharField(max_length=255)

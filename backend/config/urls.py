@@ -1,5 +1,3 @@
-from django.conf import settings
-from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include,path
 from rest_framework.routers import DefaultRouter
@@ -9,6 +7,7 @@ from apps.accounts.views import MeView,LogoutView,UserViewSet
 from apps.organization.views import OfficeViewSet
 from apps.core.views import AttachmentViewSet,ActivityHistoryViewSet,SystemSettingViewSet
 from apps.core.dashboard import DashboardView
+from apps.core.health import health
 from apps.governance.views import StrategicObjectiveViewSet,GovernanceKPIViewSet,GovernanceDecisionViewSet
 from apps.risks.views import RiskCategoryViewSet,RiskViewSet,RiskMitigationViewSet,RiskIndicatorViewSet
 from apps.compliance.views import ComplianceObligationViewSet,ComplianceEvidenceViewSet,ComplianceFindingViewSet,CorrectiveActionViewSet
@@ -26,8 +25,7 @@ for prefix,view,base in [
  ("compliance/obligations",ComplianceObligationViewSet,"obligations"),("compliance/evidence",ComplianceEvidenceViewSet,"evidence"),("compliance/findings",ComplianceFindingViewSet,"findings"),("compliance/corrective-actions",CorrectiveActionViewSet,"corrective-actions"),
  ("monitoring/alerts",MonitoringAlertViewSet,"alerts"),("monitoring/run",RunMonitoringViewSet,"monitoring-run"),("ai/analyses",AIAnalysisViewSet,"ai-analyses"),("notifications",NotificationViewSet,"notifications"),("audit",AuditLogViewSet,"audit")]: router.register(prefix,view,basename=base)
 
-urlpatterns=[path("admin/",admin.site.urls),path("api/schema/",SpectacularAPIView.as_view(),name="schema"),path("api/docs/",SpectacularSwaggerView.as_view(url_name="schema"),name="swagger-ui"),
+urlpatterns=[path("admin/",admin.site.urls),path("api/health/",health,name="health"),path("api/schema/",SpectacularAPIView.as_view(),name="schema"),path("api/docs/",SpectacularSwaggerView.as_view(url_name="schema"),name="swagger-ui"),
  path("api/v1/auth/login/",TokenObtainPairView.as_view()),path("api/v1/auth/refresh/",TokenRefreshView.as_view()),path("api/v1/auth/logout/",LogoutView.as_view()),path("api/v1/auth/me/",MeView.as_view()),
  path("api/v1/dashboard/",DashboardView.as_view()),path("api/v1/reports/",ReportListView.as_view()),path("api/v1/reports/<slug:slug>/",ReportExportView.as_view()),path("api/v1/",include(router.urls))]
-if settings.DEBUG: urlpatterns += static(settings.MEDIA_URL,document_root=settings.MEDIA_ROOT)
 

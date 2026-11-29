@@ -16,6 +16,7 @@ class AIAnalysis(UUIDTimeStampedModel):
     provider = models.CharField(max_length=50)
     model_name = models.CharField(max_length=100, blank=True)
     generated_response = models.TextField()
+    rule_based_baseline = models.JSONField(default=dict, blank=True)
     evidence_references = models.JSONField(default=list)
     human_review_status = models.CharField(max_length=40, choices=ReviewStatus.choices, default=ReviewStatus.PENDING_REVIEW, db_index=True)
     reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="reviewed_ai_analyses")
