@@ -1,2 +1,69 @@
-import {useState} from 'react'; import {Alert,Box,Button,Card,CardContent,Divider,Stack,TextField,Typography} from '@mui/material'; import {AccountBalanceOutlined,VerifiedUserOutlined,InsightsOutlined} from '@mui/icons-material'; import {useNavigate} from 'react-router-dom'; import {useAuth} from '../auth/useAuth';
-export default function LoginPage(){const [username,setUsername]=useState('grcadmin');const [password,setPassword]=useState('GraceDemo2026!');const [error,setError]=useState('');const [busy,setBusy]=useState(false);const {login}=useAuth();const nav=useNavigate();return <Box sx={{minHeight:'100vh',display:'grid',gridTemplateColumns:{xs:'1fr',md:'minmax(420px,1.1fr) minmax(420px,.9fr)'},bgcolor:'background.default'}}><Box sx={{display:{xs:'none',md:'flex'},position:'relative',overflow:'hidden',p:{md:6,lg:9},flexDirection:'column',justifyContent:'space-between',color:'white',background:'linear-gradient(145deg,#0B6400 0%,#139101 58%,#30A804 125%)'}}><Box sx={{position:'absolute',width:520,height:520,border:'1px solid rgba(255,255,255,.12)',borderRadius:'50%',right:-180,top:-210}}/><Box sx={{position:'absolute',width:360,height:360,border:'1px solid rgba(255,255,255,.1)',borderRadius:'50%',left:-130,bottom:-180}}/><Stack direction="row" alignItems="center" spacing={1.5} sx={{zIndex:1}}><Box sx={{width:44,height:44,borderRadius:2,bgcolor:'white',color:'primary.main',display:'grid',placeItems:'center',fontWeight:850,fontSize:'1.25rem'}}>G</Box><Box><Typography variant="h4" letterSpacing=".08em">GRACE</Typography><Typography sx={{opacity:.8}}>Limay Polytechnic College</Typography></Box></Stack><Box sx={{zIndex:1,maxWidth:650}}><Typography variant="overline" sx={{opacity:.78,letterSpacing:'.14em'}}>Institutional Assurance Platform</Typography><Typography sx={{fontWeight:700,fontSize:{md:'2.25rem',lg:'3rem'},lineHeight:1.18,mt:1,mb:2}}>Governance decisions backed by structured risk and compliance intelligence.</Typography><Typography sx={{opacity:.88,maxWidth:570,fontSize:'1rem'}}>Monitor exceptions, validate evidence, and review AI-assisted recommendations while keeping accountable people in control.</Typography><Stack direction="row" spacing={3} sx={{mt:4}}>{[[<AccountBalanceOutlined/>,'Governance'],[<VerifiedUserOutlined/>,'Accountability'],[<InsightsOutlined/>,'Decision Support']].map(([icon,label])=><Stack key={String(label)} direction="row" spacing={1} alignItems="center"><Box sx={{display:'grid',placeItems:'center',width:34,height:34,borderRadius:1.5,bgcolor:'rgba(255,255,255,.16)'}}>{icon}</Box><Typography variant="body2" fontWeight={650}>{label}</Typography></Stack>)}</Stack></Box><Typography variant="caption" sx={{zIndex:1,opacity:.7}}>AI-generated recommendations in GRACE always require human validation.</Typography></Box><Box sx={{display:'grid',placeItems:'center',p:{xs:2.5,sm:5,lg:8}}}><Box sx={{width:'100%',maxWidth:455}}><Box sx={{display:{md:'none'},mb:4}}><Typography variant="h4" color="primary.main" letterSpacing=".08em">GRACE</Typography><Typography color="text.secondary">Limay Polytechnic College</Typography></Box><Card sx={{boxShadow:'0 16px 40px rgba(27,65,24,.12)'}}><CardContent sx={{p:{xs:3,sm:4.5},'&:last-child':{pb:{xs:3,sm:4.5}}}}><Typography variant="h4">Welcome Back</Typography><Typography color="text.secondary" sx={{mt:.75,mb:3.5}}>Sign in with your authorized institutional account.</Typography>{error&&<Alert severity="error" sx={{mb:2}}>{error}</Alert>}<Box component="form" onSubmit={async e=>{e.preventDefault();setBusy(true);setError('');try{await login(username,password);nav('/dashboard')}catch{setError('The username or password is incorrect.')}finally{setBusy(false)}}}><Typography variant="body2" fontWeight={700} sx={{mb:.75}}>Username</Typography><TextField fullWidth autoComplete="username" value={username} onChange={e=>setUsername(e.target.value)} sx={{mb:2.25}}/><Typography variant="body2" fontWeight={700} sx={{mb:.75}}>Password</Typography><TextField fullWidth autoComplete="current-password" type="password" value={password} onChange={e=>setPassword(e.target.value)} sx={{mb:3}}/><Button fullWidth size="large" variant="contained" type="submit" disabled={busy}>{busy?'Signing in…':'Sign in to GRACE'}</Button></Box><Divider sx={{my:3}}/><Typography variant="caption" color="text.secondary">This system contains institutional governance information. Access and activity are recorded.</Typography></CardContent></Card></Box></Box></Box>}
+import { useState, type FormEvent } from 'react';
+import { Alert, Box, Button, Card, CardContent, IconButton, InputAdornment, Stack, TextField, Typography } from '@mui/material';
+import { AccountBalanceOutlined, Visibility, VisibilityOff } from '@mui/icons-material';
+import { isAxiosError } from 'axios';
+import { Navigate, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../auth/useAuth';
+import { Loading } from '../components/States';
+
+export default function LoginPage() {
+  const { login, user, loading } = useAuth();
+  const [params] = useSearchParams();
+  const requested = params.get('next');
+  const next = requested?.startsWith('/') && !requested.startsWith('//') && !requested.startsWith('/\\')
+    && new URL(requested, window.location.origin).origin === window.location.origin
+    && !/^\/login\/?$/i.test(new URL(requested, window.location.origin).pathname) ? requested : '/dashboard';
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [show, setShow] = useState(false);
+  if (loading) return <Loading/>;
+  if (user) return <Navigate to={next} replace/>;
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const values = new FormData(event.currentTarget);
+    setBusy(true);
+    setError('');
+    try {
+      await login(String(values.get('username')).trim(), String(values.get('password')));
+    } catch (cause) {
+      const status = isAxiosError(cause) ? cause.response?.status : undefined;
+      setError(status === 400 || status === 401 ? 'Check your username and password.' : 'Sign-in is currently unavailable. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <Box component="main" sx={{
+    minHeight: '100dvh', display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
+    bgcolor: 'background.default',
+  }}>
+    <Stack sx={{ display: { xs: 'none', md: 'flex' }, justifyContent: 'center', p: { md: 6, lg: 9 },
+      color: 'white', bgcolor: '#173629', backgroundImage: 'linear-gradient(145deg, #173629, #0b6400)' }} spacing={2}>
+      <AccountBalanceOutlined sx={{ fontSize: 46 }}/>
+      <Typography variant="h2" fontWeight={850}>GRACE</Typography>
+      <Typography variant="h5">Governance, Risk, and Compliance</Typography>
+      <Typography sx={{ color: '#d9f2dc' }}>Limay Polytechnic College</Typography>
+    </Stack>
+    <Box sx={{ display: 'grid', placeItems: 'center', p: { xs: 2, sm: 4 } }}>
+      <Card sx={{ width: '100%', maxWidth: 460 }}>
+        <CardContent sx={{ p: { xs: 3, sm: 4 }, '&:last-child': { pb: { xs: 3, sm: 4 } } }}>
+          <Stack spacing={2.5} component="form" onSubmit={submit}>
+            <Box>
+              <Typography variant="overline" color="primary.dark">Limay Polytechnic College</Typography>
+              <Typography component="h1" variant="h4">Sign In to GRACE</Typography>
+              <Typography color="text.secondary" sx={{ mt: .75 }}>Use your institutional account to continue.</Typography>
+            </Box>
+            {error && <Alert severity="error">{error}</Alert>}
+            <TextField id="username" name="username" label="Username" autoComplete="username" required fullWidth/>
+            <TextField id="password" name="password" label="Password" autoComplete="current-password"
+              type={show ? 'text' : 'password'} required fullWidth slotProps={{ input: { endAdornment:
+                <InputAdornment position="end"><IconButton edge="end" aria-label={show ? 'Hide password' : 'Show password'}
+                  onClick={() => setShow(value => !value)}>{show ? <VisibilityOff/> : <Visibility/>}</IconButton></InputAdornment>,
+              } }}/>
+            <Button type="submit" variant="contained" size="large" disabled={busy}>{busy ? 'Signing In…' : 'Sign In'}</Button>
+          </Stack>
+        </CardContent>
+      </Card>
+    </Box>
+  </Box>;
+}

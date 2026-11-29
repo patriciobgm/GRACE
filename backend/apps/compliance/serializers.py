@@ -84,6 +84,13 @@ class EvidenceReviewSerializer(serializers.Serializer):
 
 
 class ComplianceFindingSerializer(serializers.ModelSerializer):
+    office_name = serializers.CharField(source="responsible_office.name", read_only=True)
+    identified_by_name = serializers.SerializerMethodField()
+
+    def get_identified_by_name(self, obj):
+        return obj.identified_by.get_full_name() or obj.identified_by.username
+
+
     class Meta: model=ComplianceFinding; fields="__all__"; read_only_fields=["identified_by","closed_by","closed_at"]
     def validate(self,data):
         status=data.get("status",getattr(self.instance,"status",None))
@@ -92,6 +99,13 @@ class ComplianceFindingSerializer(serializers.ModelSerializer):
             data.setdefault("closed_by",self.context["request"].user); data.setdefault("closed_at",timezone.now())
         return data
 class CorrectiveActionSerializer(serializers.ModelSerializer):
+    office_name = serializers.CharField(source="responsible_office.name", read_only=True)
+    assigned_to_name = serializers.SerializerMethodField()
+
+    def get_assigned_to_name(self, obj):
+        return obj.assigned_to.get_full_name() or obj.assigned_to.username
+
+
     class Meta: model=CorrectiveAction; fields="__all__"
     def validate(self,data):
         if data.get("status",getattr(self.instance,"status",None))=="COMPLETED" and not data.get("completed_at",getattr(self.instance,"completed_at",None)): data["completed_at"]=timezone.now()

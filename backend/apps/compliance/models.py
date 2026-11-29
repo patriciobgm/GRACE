@@ -8,6 +8,7 @@ class ComplianceObligation(UUIDTimeStampedModel):
         LAW="LAW","Law"; REGULATION="REGULATION","Regulation"; GOVERNMENT_REQUIREMENT="GOVERNMENT_REQUIREMENT","Government Requirement"; INSTITUTIONAL_POLICY="INSTITUTIONAL_POLICY","Institutional Policy"; ACCREDITATION="ACCREDITATION","Accreditation"; INTERNAL_STANDARD="INTERNAL_STANDARD","Internal Standard"; OTHER="OTHER","Other"
     class Status(models.TextChoices):
         DRAFT="DRAFT","Draft"; ACTIVE="ACTIVE","Active"; DUE_SOON="DUE_SOON","Due Soon"; OVERDUE="OVERDUE","Overdue"; COMPLETED="COMPLETED","Completed"; CANCELLED="CANCELLED","Cancelled"
+    MONITORED_STATUSES = (Status.ACTIVE, Status.DUE_SOON, Status.OVERDUE)
     obligation_code = models.CharField(max_length=30, unique=True, db_index=True)
     title = models.CharField(max_length=255)
     description = models.TextField()
@@ -58,6 +59,7 @@ class ComplianceFinding(UUIDTimeStampedModel):
 class CorrectiveAction(UUIDTimeStampedModel):
     class Status(models.TextChoices):
         NOT_STARTED="NOT_STARTED","Not Started"; IN_PROGRESS="IN_PROGRESS","In Progress"; COMPLETED="COMPLETED","Completed"; OVERDUE="OVERDUE","Overdue"; CANCELLED="CANCELLED","Cancelled"
+    TERMINAL_STATUSES = (Status.COMPLETED, Status.CANCELLED)
     finding = models.ForeignKey(ComplianceFinding, on_delete=models.CASCADE, related_name="corrective_actions")
     action = models.TextField()
     assigned_to = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)

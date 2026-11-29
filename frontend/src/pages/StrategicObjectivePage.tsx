@@ -3,6 +3,7 @@ import { Box, Button, Card, CardContent, LinearProgress, Stack, Typography } fro
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { api, type Page } from '../api/client';
+import { BackLink } from '../components/BackLink';
 import { PageHeader } from '../components/PageHeader';
 import { EmptyState, ErrorState, Loading } from '../components/States';
 import { StatusChip } from '../components/StatusChip';
@@ -50,7 +51,7 @@ export default function StrategicObjectivePage({ id }: { id: string }) {
     })).data,
   });
   if (objective.isPending) return <Loading/>;
-  const back = <Button component={Link} to="/governance/objectives">Back to Objectives</Button>;
+  const back = <BackLink fallback="/governance/objectives" label="Back to Objectives"/>;
   if (objective.isError) return <Box sx={{ p: 3 }}><ErrorState message="This objective could not be opened."/>{back}</Box>;
   const record = objective.data;
   return <Box sx={{ p: { xs: 2, md: 3.5 } }}>

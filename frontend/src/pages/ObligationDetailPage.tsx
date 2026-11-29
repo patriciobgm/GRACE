@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Alert, Box, Button, Card, CardContent, Divider, MenuItem, Stack, TextField, Typography,
 } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { api, type Page } from '../api/client';
+import { BackLink } from '../components/BackLink';
 import { PageHeader } from '../components/PageHeader';
 import { EmptyState, ErrorState, Loading } from '../components/States';
 import { StatusChip } from '../components/StatusChip';
@@ -39,6 +40,10 @@ type Activity = { id: string; description: string; actor_name: string | null; cr
 
 export default function ObligationDetailPage({ id }: { id: string }) {
   const cache = useQueryClient();
+  const location = useLocation();
+  const evidenceSection = useRef<HTMLDivElement>(null);
+  const back = <BackLink fallback="/compliance/obligations" label="Back to Obligations"/>;
+  const from = { back: location.pathname + location.search, backLabel: 'Back to Obligation' };
   const [evidencePage, setEvidencePage] = useState(1);
   const [activityPage, setActivityPage] = useState(1);
   const url = `/compliance/obligations/${id}/`;
@@ -51,7 +56,7 @@ export default function ObligationDetailPage({ id }: { id: string }) {
     queryKey: [...key, 'evidence', evidencePage],
     enabled: obligation.isSuccess,
     queryFn: async () => (await api.get<Page<Evidence>>('/compliance/evidence/', {
-      params: { obligation: id, page: evidencePage },
+      params: { obligation: id, page: evidencePage, ordering: '-submitted_at' },
     })).data,
   });
   const activity = useQuery({
@@ -62,44 +67,53 @@ export default function ObligationDetailPage({ id }: { id: string }) {
     })).data,
   });
   const refresh = () => cache.invalidateQueries({ queryKey: key });
+  useEffect(() => {
+    if (obligation.isSuccess && location.hash === '#evidence') {
+      evidenceSection.current?.focus({ preventScroll: true });
+      evidenceSection.current?.scrollIntoView();
+    }
+  }, [location.hash, obligation.isSuccess]);
   if (obligation.isPending) return <Loading/>;
   if (obligation.isError) return <Box sx={{ p: 3 }}>
-    <ErrorState message="This obligation could not be opened."/>
-    <Button component={Link} to="/compliance/obligations">Back to Obligations</Button>
+    <ErrorState message="This obligation could not be opened." onRetry={() => void obligation.refetch()}/>
+    {back}
   </Box>;
   const record = obligation.data;
 
   return <Box sx={{ p: { xs: 2, md: 3.5 } }}>
     <PageHeader title={record.title} subtitle={record.obligation_code}
-      action={<Button component={Link} to="/compliance/obligations">Back to Obligations</Button>}/>
+      action={back}/>
     <Stack spacing={2}>
       <Card><CardContent>
-        <Stack direction="row" spacing={2} alignItems="center">
-          <Typography variant="h5">Obligation Overview</Typography>
+        <Stack direction="row" gap={1} flexWrap="wrap" alignItems="center">
+          <Typography component="h2" variant="h5">Obligation Overview</Typography>
           <StatusChip value={record.status}/>
         </Stack>
-        <Typography sx={{ mt: 1 }}>{record.description}</Typography>
+        <Typography sx={{ mt: 1, whiteSpace: 'pre-wrap' }}>{record.description}</Typography>
         <Typography>Responsible Office: {record.office_name}</Typography>
         <Typography>Responsible Person: {record.responsible_person_name}</Typography>
         <Typography>Due Date: {record.due_date}</Typography>
         <Typography>Source Reference: {record.source_reference}</Typography>
         <Typography variant="h6" sx={{ mt: 2 }}>Requirements</Typography>
         <Typography sx={{ whiteSpace: 'pre-wrap' }}>{record.requirements}</Typography>
-        <Box sx={{ mt: 2 }}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} gap={1} alignItems="flex-start" sx={{ mt: 2 }}>
+          <Button component={Link} to={{ search: location.search, hash: '#evidence' }} state={location.state}
+            variant="contained">View Evidence</Button>
+          <Button component={Link} to={`/compliance/findings?obligation=${id}`} state={from}>View Related Findings</Button>
           <GenerateAdvisoryButton request={{ analysis_type: 'COMPLIANCE', entity_id: id }} label="Generate Compliance Advisory"/>
-        </Box>
+        </Stack>
       </CardContent></Card>
 
-      <Card><CardContent>
+      <Card id="evidence" ref={evidenceSection} tabIndex={-1}><CardContent>
         <Stack spacing={2}>
-          <Typography variant="h5">Evidence</Typography>
+          <Typography component="h2" variant="h5">Evidence</Typography>
           {record.can_submit_evidence && <EvidenceForm id={id} onSaved={async () => {
             setEvidencePage(1);
             setActivityPage(1);
             await refresh();
           }}/>}
           {evidence.isPending && <Loading/>}
-          {evidence.isError && <ErrorState message="Unable to load the evidence submissions."/>}
+          {evidence.isError && <ErrorState message="Unable to load the evidence submissions." onRetry={() => void evidence.refetch()}/>}
           {evidence.data?.results.length === 0 && <EmptyState message="No evidence has been submitted."/>}
           {evidence.data?.results.map(item =>
             <EvidenceEntry key={item.id} item={item} onReviewed={async () => {
@@ -113,9 +127,9 @@ export default function ObligationDetailPage({ id }: { id: string }) {
 
       <Card><CardContent>
         <Stack spacing={1}>
-          <Typography variant="h5">Activity History</Typography>
+          <Typography component="h2" variant="h5">Activity History</Typography>
           {activity.isPending && <Loading/>}
-          {activity.isError && <ErrorState message="Unable to load the activity history."/>}
+          {activity.isError && <ErrorState message="Unable to load the activity history." onRetry={() => void activity.refetch()}/>}
           {activity.data?.results.length === 0 && <EmptyState message="No activity has been recorded."/>}
           {activity.data?.results.map(entry => <Box key={entry.id}>
             <Typography>{entry.description}</Typography>
@@ -148,11 +162,11 @@ function EvidenceForm({ id, onSaved }: { id: string; onSaved: () => Promise<void
     </Typography>
     <TextField name="title" label="Evidence Title" required slotProps={{ htmlInput: { maxLength: 255 } }}/>
     <TextField name="description" label="Description" multiline minRows={2}/>
-    <TextField name="file" label="Evidence File" type="file" required
+    <TextField name="file" label="Evidence File" type="file" required helperText="Accepted Formats: PDF, Word, Excel, CSV, PNG, and JPEG."
       slotProps={{ inputLabel: { shrink: true }, htmlInput: { accept: '.pdf,.doc,.docx,.xls,.xlsx,.csv,.png,.jpg,.jpeg' } }}/>
     {submit.isError && <Alert severity="error">Unable to submit the evidence. Check your permissions, file type, and file size.</Alert>}
     {submit.isSuccess && <Alert severity="success">Evidence submitted for review.</Alert>}
-    <Box><Button type="submit" variant="contained" disabled={submit.isPending}>Submit Evidence</Button></Box>
+    <Box><Button type="submit" variant="contained" disabled={submit.isPending}>{submit.isPending ? 'Submitting…' : 'Submit Evidence'}</Button></Box>
   </Stack>;
 }
 
@@ -178,14 +192,14 @@ function EvidenceEntry({ item, onReviewed }: { item: Evidence; onReviewed: () =>
 
   return <Stack spacing={1.25}>
     <Divider/>
-    <Stack direction="row" spacing={2} alignItems="center">
-      <Typography variant="h6">{item.title}</Typography>
+    <Stack direction="row" gap={1} flexWrap="wrap" alignItems="center">
+      <Typography variant="h6" sx={{ overflowWrap: 'anywhere' }}>{item.title}</Typography>
       <StatusChip value={item.review_status}/>
     </Stack>
     {item.description && <Typography sx={{ whiteSpace: 'pre-wrap' }}>{item.description}</Typography>}
     <Typography variant="body2">Submitted by {item.submitted_by_name} · {new Date(item.submitted_at).toLocaleString()}</Typography>
-    {item.filename && <Box><Button onClick={() => download.mutate()} disabled={download.isPending}>
-      Download {item.filename}
+    {item.filename && <Box><Button onClick={() => download.mutate()} disabled={download.isPending} sx={{ overflowWrap: 'anywhere', textAlign: 'left' }}>
+      {download.isPending ? 'Downloading…' : 'Download ' + item.filename}
     </Button></Box>}
     {download.isError && <Alert severity="error">Unable to download the evidence file.</Alert>}
     {item.reviewed_at && <Typography variant="body2">
@@ -204,7 +218,7 @@ function EvidenceEntry({ item, onReviewed }: { item: Evidence; onReviewed: () =>
       </TextField>
       <TextField name="remarks" label="Review Remarks" multiline required={decision !== 'ACCEPTED'}/>
       {review.isError && <Alert severity="error">Unable to save the review. Check that your remarks are complete and the evidence is still pending.</Alert>}
-      <Box><Button type="submit" variant="outlined" disabled={review.isPending}>Save Review</Button></Box>
+      <Box><Button type="submit" variant="outlined" disabled={review.isPending}>{review.isPending ? 'Saving…' : 'Save Review'}</Button></Box>
     </Stack>}
   </Stack>;
 }

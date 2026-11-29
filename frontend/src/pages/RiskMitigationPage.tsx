@@ -3,6 +3,7 @@ import { Alert, Box, Button, Card, CardContent, LinearProgress, MenuItem, Stack,
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api/client';
+import { BackLink } from '../components/BackLink';
 import { PageHeader } from '../components/PageHeader';
 import { ErrorState, Loading } from '../components/States';
 import { StatusChip } from '../components/StatusChip';
@@ -46,13 +47,13 @@ export default function RiskMitigationPage() {
   });
   if (action.isPending) return <Loading/>;
   if (action.isError) return <Box sx={{ p: 3 }}>
-    <ErrorState message="This mitigation action could not be opened."/>
-    <Button component={Link} to="/risks">Back to Risk Register</Button>
+    <ErrorState message="This mitigation action could not be opened." onRetry={() => void action.refetch()}/>
+    <BackLink fallback="/risks/mitigations" label="Back to Mitigation Actions"/>
   </Box>;
   const record = action.data;
   return <Box sx={{ p: { xs: 2, md: 3.5 } }}>
     <PageHeader title="Mitigation Action" subtitle={record.risk_code}
-      action={<Button component={Link} to={`/risks/${record.risk}`}>Open Risk and History</Button>}/>
+      action={<BackLink fallback="/risks/mitigations" label="Back to Mitigation Actions"/>}/>
     <Card><CardContent><Stack spacing={1.5}>
       <Typography variant="h5" sx={{ whiteSpace: 'pre-wrap' }}>{record.action}</Typography>
       <Stack direction="row" spacing={1}>
@@ -64,6 +65,7 @@ export default function RiskMitigationPage() {
       <LinearProgress variant="determinate" value={record.completion_percentage} aria-label="Mitigation Progress"/>
       {record.remarks && <Typography sx={{ whiteSpace: 'pre-wrap' }}>Latest Remarks: {record.remarks}</Typography>}
       {record.completed_at && <Typography>Completed {new Date(record.completed_at).toLocaleString()}</Typography>}
+      <Box><Button component={Link} to={`/risks/${record.risk}`}>Open Risk and History</Button></Box>
       {(record.can_update_progress || record.can_cancel) && <MitigationProgressForm
         key={record.id} record={record} onSave={data => update.mutate(data)} pending={update.isPending}
         error={update.isError}/>}

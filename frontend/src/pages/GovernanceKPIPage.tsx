@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Alert, Box, Button, Card, CardContent, Divider, Stack, TextField, Typography } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -7,6 +7,8 @@ import { PageHeader } from '../components/PageHeader';
 import { EmptyState, ErrorState, Loading } from '../components/States';
 import { StatusChip } from '../components/StatusChip';
 import { ObjectivePageControls } from './StrategicObjectivePage';
+
+const KPITrend = lazy(() => import('./KPITrend'));
 
 type Assessment = {
   status: string;
@@ -121,7 +123,10 @@ export default function GovernanceKPIPage() {
       </CardContent></Card>}
 
       <Card><CardContent><Stack spacing={1.5}>
-        <Typography variant="h5">Measurement History</Typography>
+        <Typography component="h2" variant="h5">Measurement History</Typography>
+        {history.data && history.data.results.length > 1 && <Suspense fallback={<Loading/>}>
+          <KPITrend measurements={history.data.results} target={Number(record.target_value)} unit={record.unit_of_measure}/>
+        </Suspense>}
         {history.isPending && <Loading/>}
         {history.isError && <ErrorState message="Unable to load the measurement history."/>}
         {history.data?.results.length === 0 && <EmptyState message="No measurements have been recorded."/>}

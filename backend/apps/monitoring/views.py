@@ -22,7 +22,10 @@ class MonitoringAlertViewSet(viewsets.ReadOnlyModelViewSet):
     ordering_fields = ["generated_at", "severity", "due_date"]
 
     def get_queryset(self):
-        return visible_alerts(super().get_queryset(), self.request.user)
+        alerts = visible_alerts(super().get_queryset(), self.request.user)
+        if self.request.query_params.get("active") == "true":
+            alerts = alerts.filter(status__in=MonitoringAlert.ACTIVE_STATUSES)
+        return alerts
 
     @extend_schema(request=AcknowledgeAlertSerializer, responses=MonitoringAlertSerializer)
     @transaction.atomic

@@ -45,7 +45,12 @@ class ComplianceObligationViewSet(TrackedViewSet):
     filterset_fields=["source_type","responsible_office","responsible_person","status","risk_level"]; search_fields=["obligation_code","title","description","source_reference","requirements"]; ordering_fields=["due_date","risk_level","created_at"]
 
     def get_queryset(self):
-        return visible_obligations(super().get_queryset(), self.request.user)
+        obligations = visible_obligations(super().get_queryset(), self.request.user)
+        if self.request.query_params.get("overdue") == "true":
+            obligations = obligations.filter(
+                status__in=ComplianceObligation.MONITORED_STATUSES, due_date__lt=timezone.localdate(),
+            )
+        return obligations.order_by("due_date", "obligation_code")
 
     @transaction.atomic
     def perform_destroy(self, instance):
@@ -128,7 +133,10 @@ class ComplianceFindingViewSet(TrackedViewSet):
 
     def get_queryset(self):
         obligations = visible_obligations(ComplianceObligation.objects.all(), self.request.user)
-        return super().get_queryset().filter(obligation__in=obligations)
+        findings = super().get_queryset().filter(obligation__in=obligations)
+        if self.request.query_params.get("active") == "true":
+            findings = findings.exclude(status=ComplianceFinding.Status.CLOSED)
+        return findings.order_by("due_date", "finding_number")
 
 
 class CorrectiveActionViewSet(TrackedViewSet):
@@ -137,5 +145,10 @@ class CorrectiveActionViewSet(TrackedViewSet):
 
     def get_queryset(self):
         obligations = visible_obligations(ComplianceObligation.objects.all(), self.request.user)
-        return super().get_queryset().filter(finding__obligation__in=obligations)
+        actions = super().get_queryset().filter(finding__obligation__in=obligations)
+        if self.request.query_params.get("overdue") == "true":
+            actions = actions.filter(target_date__lt=timezone.localdate()).exclude(
+                status__in=CorrectiveAction.TERMINAL_STATUSES,
+            )
+        return actions.order_by("target_date", "pk")
 

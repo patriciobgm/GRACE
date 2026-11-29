@@ -1,8 +1,9 @@
 import { Alert, Box, Button, Card, CardContent, Stack, Typography } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../auth/useAuth';
+import { BackLink } from '../components/BackLink';
 import { PageHeader } from '../components/PageHeader';
 import { ErrorState, Loading } from '../components/States';
 import { StatusChip } from '../components/StatusChip';
@@ -52,6 +53,8 @@ export function RunMonitoring() {
 
 export default function MonitoringAlertPage() {
   const { id } = useParams();
+  const location = useLocation();
+  const returnToAlert = { back: location.pathname + location.search, backLabel: 'Back to Alert' };
   const url = `/monitoring/alerts/${id}/`;
   const key = ['monitoring-alert', id];
   const cache = useQueryClient();
@@ -76,8 +79,8 @@ export default function MonitoringAlertPage() {
     },
   });
   if (alert.isPending) return <Loading/>;
-  const back = <Button component={Link} to="/monitoring/alerts">Back to Alerts</Button>;
-  if (alert.isError) return <Box sx={{ p: 3 }}><ErrorState message="This alert could not be opened."/>{back}</Box>;
+  const back = <BackLink fallback="/monitoring/alerts" label="Back to Alerts"/>;
+  if (alert.isError) return <Box sx={{ p: 3 }}><ErrorState message="This alert could not be opened." onRetry={() => void alert.refetch()}/>{back}</Box>;
 
   const record = alert.data;
   const events = history.data ?? [];
@@ -87,30 +90,35 @@ export default function MonitoringAlertPage() {
     <PageHeader title={record.title} subtitle={record.description} action={back}/>
     <Stack spacing={2}>
       <Card><CardContent><Stack spacing={1.5}>
+        <Typography component="h2" variant="h5">Alert Details</Typography>
         <Stack direction="row" spacing={1}>
           <StatusChip value={record.severity}/>
           <StatusChip value={record.status}/>
         </Stack>
-        <Typography>Responsible Office: {record.office_name || 'Unassigned'}</Typography>
-        {record.due_date && <Typography>Due Date: {record.due_date}</Typography>}
+        <Typography variant="body2">Responsible Office: {record.office_name || 'Unassigned'}</Typography>
+        {record.due_date && <Typography variant="body2">Due Date: {record.due_date}</Typography>}
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-          {record.related_entity_type === 'ComplianceObligation' && <Button component={Link}
+          {record.related_entity_type === 'ComplianceObligation' && <Button component={Link} variant="outlined" state={returnToAlert}
             to={`/compliance/obligations/${record.related_entity_id}`}>Open Source Obligation</Button>}
-          {record.related_entity_type === 'RiskMitigationAction' && <Button component={Link}
+          {record.related_entity_type === 'RiskMitigationAction' && <Button component={Link} variant="outlined" state={returnToAlert}
             to={`/risks/mitigations/${record.related_entity_id}`}>Open Mitigation Action</Button>}
-          {record.related_entity_type === 'GovernanceDecision' && <Button component={Link}
+          {record.related_entity_type === 'GovernanceDecision' && <Button component={Link} variant="outlined" state={returnToAlert}
             to={`/governance/decisions/${record.related_entity_id}`}>Open Governance Decision</Button>}
-          {record.related_entity_type === 'GovernanceKPI' && <Button component={Link}
+          {record.related_entity_type === 'GovernanceKPI' && <Button component={Link} variant="outlined" state={returnToAlert}
             to={`/governance/kpis/${record.related_entity_id}${record.due_date ? `?period=${record.due_date}` : ''}`}>Open KPI and Reporting Period</Button>}
+          {record.related_entity_type === 'CorrectiveAction' && <Button component={Link} variant="outlined" state={returnToAlert}
+            to={`/compliance/corrective-actions/${record.related_entity_id}`}>Open Corrective Action</Button>}
+          {record.related_entity_type === 'Risk' && <Button component={Link} variant="outlined" state={returnToAlert}
+            to={`/risks/${record.related_entity_id}`}>Open Source Risk</Button>}
           {record.can_acknowledge && <Button variant="contained" disabled={acknowledge.isPending}
             onClick={() => acknowledge.mutate()}>Acknowledge Alert</Button>}
         </Stack>
         {acknowledge.isError && <Alert severity="error">The alert could not be acknowledged. Review its current status.</Alert>}
       </Stack></CardContent></Card>
       <Card><CardContent><Stack spacing={1.5}>
-        <Typography variant="h5">Alert History</Typography>
+        <Typography component="h2" variant="h5">Alert History</Typography>
         {history.isPending && <Loading/>}
-        {history.isError && <ErrorState message="Alert history could not be loaded."/>}
+        {history.isError && <ErrorState message="Alert history could not be loaded." onRetry={() => void history.refetch()}/>}
         {history.isSuccess && <>
           {!hasEvent('ALERT_RAISED') && <Typography>Raised · {displayTime(record.generated_at)}</Typography>}
           {record.acknowledged_at && !hasEvent('ALERT_ACKNOWLEDGED') && <Typography>

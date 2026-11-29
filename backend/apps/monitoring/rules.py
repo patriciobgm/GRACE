@@ -7,9 +7,7 @@ from apps.governance.services import expected_period_end, latest_measurement, wi
 from apps.risks.models import Risk, RiskIndicator, RiskMitigationAction
 from apps.compliance.models import ComplianceEvidence, ComplianceObligation, CorrectiveAction
 
-MONITORED_OBLIGATION_STATUSES = (
-    ComplianceObligation.Status.ACTIVE, ComplianceObligation.Status.DUE_SOON, ComplianceObligation.Status.OVERDUE,
-)
+MONITORED_OBLIGATION_STATUSES = ComplianceObligation.MONITORED_STATUSES
 
 RESOLUTION_REASONS = {
     "RISK_CRITICAL": "The risk is no longer active at a critical level.",

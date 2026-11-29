@@ -1,7 +1,6 @@
-import { useState } from 'react';
-import { Box, Button, Card, CardContent, Stack, Typography } from '@mui/material';
+import { Box, Button, Card, CardContent, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { api, type Page } from '../api/client';
 import { PageHeader } from '../components/PageHeader';
 import { EmptyState, ErrorState, Loading } from '../components/States';
@@ -19,16 +18,30 @@ type Analysis = {
 };
 
 export default function AIHistoryPage() {
-  const [page, setPage] = useState(1);
+  const location = useLocation();
+  const [params, setParams] = useSearchParams();
+  const page = Number(params.get('page')) || 1;
+  const status = params.get('human_review_status') ?? '';
+  const setPage = (value: number) => {
+    const next = new URLSearchParams(params);
+    if (value === 1) next.delete('page');
+    else next.set('page', String(value));
+    setParams(next);
+  };
   const history = useQuery({
-    queryKey: ['ai', 'history', page],
-    queryFn: async () => (await api.get<Page<Analysis>>('/ai/analyses/', { params: { page } })).data,
+    queryKey: ['ai', 'history', page, status],
+    queryFn: async () => (await api.get<Page<Analysis>>('/ai/analyses/', { params: { page, human_review_status: status } })).data,
   });
   return <Box sx={{ p: { xs: 2, md: 3.5 } }}>
     <PageHeader title="AI Review History" subtitle="Open an advisory record to inspect its sources, comparison, and review."/>
+    <TextField select size="small" label="Review Status" value={status} sx={{ minWidth: 200, mb: 2 }}
+      onChange={event => setParams(event.target.value ? { human_review_status: event.target.value } : {})}>
+      <MenuItem value="">All Statuses</MenuItem>
+      {['PENDING_REVIEW', 'ACCEPTED', 'REJECTED', 'ACCEPTED_WITH_MODIFICATION'].map(value => <MenuItem key={value} value={value}>{toTitleCase(value)}</MenuItem>)}
+    </TextField>
     {history.isPending && <Loading/>}
-    {history.isError && <ErrorState message="Unable to load the AI review history."/>}
-    {history.data?.results.length === 0 && <EmptyState message="No analyses are available."/>}
+    {history.isError && <ErrorState message="Unable to load the AI review history." onRetry={() => void history.refetch()}/>}
+    {history.data?.results.length === 0 && <EmptyState message={status ? "No analyses match this status." : "No analyses are available."} onClear={status ? () => setParams({}) : undefined}/>}
     <Stack spacing={1.5}>
       {history.data?.results.map(item => <Card key={item.id}><CardContent>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'center' }}>
@@ -39,7 +52,7 @@ export default function AIHistoryPage() {
             </Typography>
           </Box>
           <StatusChip value={item.human_review_status}/>
-          <Button component={Link} to={`/ai/reviews/${item.id}`}>Open Advisory</Button>
+          <Button component={Link} to={`/ai/reviews/${item.id}`} state={{ back: location.pathname + location.search }}>Open Advisory</Button>
         </Stack>
       </CardContent></Card>)}
       {history.data && (history.data.previous || history.data.next) && <Stack direction="row" spacing={1} alignItems="center">

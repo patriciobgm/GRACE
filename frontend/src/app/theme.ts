@@ -1,10 +1,41 @@
-import {createTheme} from '@mui/material/styles';
-import type {Shadows} from '@mui/material/styles';
-export const theme=createTheme({
-  palette:{mode:'light',primary:{main:'#139101',light:'#EAF6E8',dark:'#0B6400',contrastText:'#FFFFFF'},secondary:{main:'#30A804',light:'#EFF9EC',dark:'#227600',contrastText:'#FFFFFF'},background:{default:'#F8FAF7',paper:'#FFFFFF'},text:{primary:'#202520',secondary:'#626A62'},divider:'#E3E9E1',error:{main:'#FC0002',light:'#FFE8E8',dark:'#B50001',contrastText:'#FFFFFF'},warning:{main:'#FFFF00',light:'#FFFEE0',dark:'#8A7600',contrastText:'#171A17'},success:{main:'#139101',light:'#EAF6E8',dark:'#0B6400',contrastText:'#FFFFFF'},info:{main:'#30A804',light:'#EFF9EC',dark:'#227600',contrastText:'#FFFFFF'}},
-  shape:{borderRadius:8},
-  typography:{fontFamily:'Inter, "Segoe UI", system-ui, -apple-system, sans-serif',h1:{fontWeight:700,fontSize:'2rem',lineHeight:1.25},h2:{fontWeight:700,fontSize:'1.65rem'},h3:{fontWeight:700,fontSize:'1.4rem'},h4:{fontWeight:700,fontSize:'1.5rem',lineHeight:1.3},h5:{fontWeight:650,fontSize:'1.15rem'},h6:{fontWeight:650,fontSize:'1rem'},body1:{fontSize:'.9rem',lineHeight:1.55},body2:{fontSize:'.81rem',lineHeight:1.45},button:{fontWeight:650,textTransform:'none'}},
-  shadows:['none','0 1px 2px rgba(16,24,40,.05)','0 2px 6px rgba(16,24,40,.06)','0 4px 10px rgba(16,24,40,.07)','0 6px 14px rgba(16,24,40,.08)','0 8px 18px rgba(16,24,40,.08)','0 10px 22px rgba(16,24,40,.09)','0 12px 26px rgba(16,24,40,.09)','0 14px 30px rgba(16,24,40,.1)','0 16px 36px rgba(16,24,40,.1)',...Array(15).fill('0 18px 40px rgba(16,24,40,.12)')] as Shadows,
-  components:{MuiCssBaseline:{styleOverrides:{body:{letterSpacing:'-.005em'}}},MuiButton:{defaultProps:{disableElevation:true},styleOverrides:{root:{borderRadius:7,minHeight:38}}},MuiCard:{styleOverrides:{root:{border:'1px solid #E3E9E1',boxShadow:'0 2px 8px rgba(27,65,24,.05)',backgroundImage:'none'}}},MuiOutlinedInput:{styleOverrides:{root:{borderRadius:7,background:'#fff','& .MuiOutlinedInput-notchedOutline':{borderColor:'#D8E1D5'},'&:hover .MuiOutlinedInput-notchedOutline':{borderColor:'#69B85E'}}}},MuiTableHead:{styleOverrides:{root:{background:'#F5F9F4'}}},MuiTableCell:{styleOverrides:{root:{borderColor:'#E7ECE5'},head:{color:'#4F594F',fontSize:'.73rem',fontWeight:700,textTransform:'uppercase',letterSpacing:'.035em'}}},MuiChip:{styleOverrides:{root:{fontWeight:650,borderRadius:5}}},MuiTooltip:{defaultProps:{arrow:true}}}
-});
+import { createTheme } from '@mui/material/styles';
 
+export const theme = createTheme({
+  palette: {
+    primary: { main: '#0B6400', dark: '#084900', light: '#E5F3E2', contrastText: '#FFFFFF' },
+    secondary: { main: '#227600', light: '#EFF9EC' },
+    background: { default: '#F4F7F4', paper: '#FFFFFF' },
+    text: { primary: '#16271E', secondary: '#4E6055' },
+    divider: '#DCE5DE',
+    success: { main: '#176039', light: '#E8F5EA' },
+    info: { main: '#255881', light: '#EAF3FA' },
+    warning: { main: '#795200', light: '#FFF3CD', contrastText: '#382800' },
+    error: { main: '#A52825', light: '#FBEDEB' },
+  },
+  shape: { borderRadius: 10 },
+  typography: {
+    fontFamily: '"Segoe UI", system-ui, -apple-system, sans-serif',
+    h1: { fontSize: '2.25rem', fontWeight: 750, lineHeight: 1.2, letterSpacing: '-.035em' },
+    h4: { fontSize: 'clamp(1.6rem, 3vw, 2.125rem)', fontWeight: 750, lineHeight: 1.2, letterSpacing: '-.025em' },
+    h5: { fontSize: '1.2rem', fontWeight: 700, lineHeight: 1.3 },
+    h6: { fontSize: '1rem', fontWeight: 700 },
+    body1: { fontSize: '.9375rem', lineHeight: 1.55 },
+    body2: { fontSize: '.875rem', lineHeight: 1.5 },
+    button: { fontWeight: 700, textTransform: 'none' },
+  },
+  components: {
+    MuiButton: {
+      defaultProps: { disableElevation: true },
+      styleOverrides: { root: { minHeight: 40, borderRadius: 8 } },
+    },
+    MuiCard: {
+      styleOverrides: { root: { border: '1px solid #DCE5DE', boxShadow: '0 2px 6px #16271E08' } },
+    },
+    MuiOutlinedInput: { styleOverrides: { root: { backgroundColor: '#FFFFFF' } } },
+    MuiTableHead: { styleOverrides: { root: { backgroundColor: '#F0F5F1' } } },
+    MuiTableCell: {
+      styleOverrides: { head: { fontWeight: 700, color: '#34483B', whiteSpace: 'nowrap' } },
+    },
+    MuiTooltip: { defaultProps: { arrow: true } },
+  },
+});

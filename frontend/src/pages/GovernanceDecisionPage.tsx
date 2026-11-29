@@ -5,6 +5,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { api, type Page } from '../api/client';
+import { BackLink } from '../components/BackLink';
 import { PageHeader } from '../components/PageHeader';
 import { EmptyState, ErrorState, Loading } from '../components/States';
 import { StatusChip } from '../components/StatusChip';
@@ -75,7 +76,7 @@ export default function GovernanceDecisionPage({ id }: { id: string }) {
       cache.invalidateQueries({ queryKey: ['dashboard'] }),
     ]);
   };
-  const back = <Button component={Link} to="/governance/decisions">Back to Decision Register</Button>;
+  const back = <BackLink fallback="/governance/decisions" label="Back to Decision Register"/>;
   if (decision.isPending) return <Loading/>;
   if (decision.isError) return <Box sx={{ p: 3 }}><ErrorState message="This decision could not be opened."/>{back}</Box>;
   const record = decision.data;

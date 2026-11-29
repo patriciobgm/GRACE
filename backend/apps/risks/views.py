@@ -39,7 +39,10 @@ class RiskViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         qs=Risk.objects.select_related("category","office","risk_owner","created_by")
         if getattr(self,"swagger_fake_view",False): return qs.none()
-        return visible_risks(qs, self.request.user)
+        risks = visible_risks(qs, self.request.user)
+        if self.request.query_params.get("active") == "true":
+            risks = risks.exclude(status=Risk.Status.CLOSED)
+        return risks.order_by("risk_code")
     @transaction.atomic
     def perform_create(self,serializer):
         obj=serializer.save(created_by=self.request.user); record_activity(actor=self.request.user,instance=obj,action="RISK_CREATED",description=f"Created {obj.risk_code} with score {obj.inherent_risk_score} ({obj.inherent_risk_level})",request=self.request)
@@ -123,7 +126,12 @@ class RiskMitigationViewSet(viewsets.ReadOnlyModelViewSet):
     filterset_fields=["risk","status","responsible_office","responsible_user"]; search_fields=["action","remarks"]; ordering_fields=["target_date","created_at"]
 
     def get_queryset(self):
-        return visible_mitigations(super().get_queryset(), self.request.user)
+        mitigations = visible_mitigations(super().get_queryset(), self.request.user)
+        if self.request.query_params.get("overdue") == "true":
+            mitigations = mitigations.filter(target_date__lt=timezone.localdate()).exclude(
+                status__in=RiskMitigationAction.TERMINAL_STATUSES,
+            )
+        return mitigations
 
     @extend_schema(request=AssignMitigationSerializer, responses={201: RiskMitigationSerializer})
     @transaction.atomic

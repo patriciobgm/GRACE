@@ -26,7 +26,29 @@ class ReportExportView(APIView):
     @extend_schema(responses=serializers.DictField())
     def get(self,request,slug):
         if slug not in REPORTS: return Response({"detail":"Unknown report."},status=404)
-        model,fields=REPORTS[slug]; rows=list(model.objects.values(*fields)); fmt=request.query_params.get("format","json")
-        if fmt!="csv": return Response({"report":slug,"generated_for":"GRACE","results":rows})
-        out=HttpResponse(content_type="text/csv"); out["Content-Disposition"]=f'attachment; filename="grace-{slug}.csv"'; writer=csv.DictWriter(out,fieldnames=fields); writer.writeheader(); writer.writerows(rows); return out
+        model, fields = REPORTS[slug]
+        queryset = model.objects.order_by("pk").values(*fields)
+        if request.query_params.get("download") != "csv":
+            count = queryset.count()
+            requested_page = request.query_params.get("page")
+            if requested_page is None:
+                return Response({"report": slug, "generated_for": "GRACE", "columns": fields,
+                                 "count": count, "results": list(queryset), "previous": False, "next": False})
+            try:
+                page = max(1, int(requested_page))
+            except ValueError:
+                return Response({"detail": "Use a valid page number."}, status=400)
+            start = (page - 1) * 50
+            return Response({"report": slug, "generated_for": "GRACE", "columns": fields, "count": count,
+                             "results": list(queryset[start:start + 50]) if start < count else [],
+                             "previous": page > 1, "next": start + 50 < count})
+        out = HttpResponse(content_type="text/csv; charset=utf-8")
+        out["Content-Disposition"] = f'attachment; filename="grace-{slug}.csv"'
+        writer = csv.DictWriter(out, fieldnames=fields)
+        writer.writeheader()
+        for row in queryset.iterator():
+            writer.writerow({key: f"'{value}" if isinstance(value, str) and value.lstrip().startswith(
+                ("=", "+", "-", "@", "\t", "\r")
+            ) else value for key, value in row.items()})
+        return out
 

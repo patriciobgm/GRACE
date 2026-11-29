@@ -292,3 +292,48 @@ def test_monitoring_reconciles_acknowledged_compliance_alerts(compliance_case):
     assert reviewer_client.patch(detail, {"status": "ACTIVE"}).status_code == 200
     assert reconcile_alerts().created == 1
     assert MonitoringAlert.objects.filter(fingerprint=overdue.fingerprint, status="OPEN").exclude(pk=overdue.pk).count() == 1
+
+
+@pytest.mark.django_db
+def test_overdue_obligations_match_scoped_dashboard(compliance_case):
+    obligation, owner, outsider, reviewer, _ = compliance_case
+    obligation.due_date = timezone.localdate() - timedelta(days=1)
+    obligation.save(update_fields=["due_date"])
+
+    for user, expected in [(owner, 1), (outsider, 0), (reviewer, 1)]:
+        client = client_for(user)
+        dashboard = client.get("/api/v1/dashboard/").data
+        register = client.get("/api/v1/compliance/obligations/", {"overdue": "true"}).data
+        assert dashboard["compliance"]["overdue_obligations"] == register["count"] == expected
+
+    obligation.status = ComplianceObligation.Status.COMPLETED
+    obligation.save(update_fields=["status"])
+    client = client_for(owner)
+    assert client.get("/api/v1/dashboard/").data["compliance"]["overdue_obligations"] == 0
+    assert client.get("/api/v1/compliance/obligations/", {"overdue": "true"}).data["count"] == 0
+
+
+@pytest.mark.django_db
+def test_report_preview_and_csv_require_grc_admin(compliance_case):
+    obligation, _, _, reviewer, _ = compliance_case
+    obligation.title = "=1+2"
+    obligation.save(update_fields=["title"])
+    admin = User.objects.create_user(username="report-admin", email="report@example.test", role=User.Role.GRC_ADMIN)
+    endpoint = "/api/v1/reports/compliance-obligations/"
+
+    for client, status in [(APIClient(), 401), (client_for(reviewer), 403)]:
+        assert client.get(endpoint).status_code == status
+        assert client.get(endpoint, {"download": "csv"}).status_code == status
+
+    client = client_for(admin)
+    preview = client.get(endpoint)
+    assert preview.status_code == 200
+    assert preview.data["count"] == 1
+    assert "obligation_code" in preview.data["columns"]
+    assert preview.data["results"][0]["title"] == "=1+2"
+
+    export = client.get(endpoint, {"download": "csv"})
+    assert export.status_code == 200
+    assert export["Content-Type"].startswith("text/csv")
+    assert 'filename="grace-compliance-obligations.csv"' in export["Content-Disposition"]
+    assert b"CMP-TEST,'=1+2" in export.content

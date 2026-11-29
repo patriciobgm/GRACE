@@ -3,6 +3,7 @@ import { Alert, Box, Button, Card, CardContent, Divider, MenuItem, Stack, TextFi
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { api, type Page } from '../api/client';
+import { BackLink } from '../components/BackLink';
 import { PageHeader } from '../components/PageHeader';
 import { EmptyState, ErrorState, Loading } from '../components/States';
 import { StatusChip } from '../components/StatusChip';
@@ -45,7 +46,7 @@ export default function RiskDetailPage({ id }: { id: string }) {
     queryFn: async () => (await api.get<Risk>(`/risks/${id}/`)).data,
   });
   if (risk.isPending) return <Loading/>;
-  const back = <Button component={Link} to="/risks">Back to Risk Register</Button>;
+  const back = <BackLink fallback="/risks" label="Back to Risk Register"/>;
   if (risk.isError) return <Box sx={{ p: 3 }}><ErrorState message="This risk could not be opened."/>{back}</Box>;
   const record = risk.data;
   return <Box sx={{ p: { xs: 2, md: 3.5 } }}>

@@ -1,11 +1,153 @@
-import {useMemo,useState,type ReactNode} from 'react';
-import {AppBar,Avatar,Badge,Box,Collapse,Divider,Drawer,IconButton,List,ListItemButton,ListItemIcon,ListItemText,Stack,Toolbar,Tooltip,Typography} from '@mui/material';
-import {DashboardOutlined,GavelOutlined,WarningAmberOutlined,FactCheckOutlined,NotificationsActiveOutlined,PsychologyOutlined,AssessmentOutlined,HistoryOutlined,AdminPanelSettingsOutlined,ExpandLess,ExpandMore,LogoutOutlined,Menu,NotificationsNoneOutlined,ChevronRight} from '@mui/icons-material';
-import {useQuery} from '@tanstack/react-query'; import {useLocation,useNavigate} from 'react-router-dom'; import {api} from '../api/client'; import {useAuth} from '../auth/useAuth';
-import {toTitleCase} from '../utils/text';
-const width=270;
-const groups=[{section:'Overview',items:[{label:'Dashboard',icon:<DashboardOutlined/>,path:'/dashboard'}]},{section:'Institutional GRC',items:[{label:'Governance',icon:<GavelOutlined/>,items:[['Strategic Objectives','/governance/objectives'],['Decision Register','/governance/decisions']]},{label:'Risk Management',icon:<WarningAmberOutlined/>,items:[['Risk Register','/risks'],['Heat Map','/risks/heat-map']]},{label:'Compliance',icon:<FactCheckOutlined/>,items:[['Obligations','/compliance/obligations'],['Findings','/compliance/findings']]},{label:'Monitoring Alerts',icon:<NotificationsActiveOutlined/>,path:'/monitoring/alerts'}]},{section:'Decision & Assurance',items:[{label:'AI Decision Support',icon:<PsychologyOutlined/>,items:[['Decision Support','/ai/decision-support'],['Review History','/ai/history']]},{label:'Reports',icon:<AssessmentOutlined/>,path:'/reports'},{label:'Audit Trail',icon:<HistoryOutlined/>,path:'/audit'}]},{section:'System',items:[{label:'Administration',icon:<AdminPanelSettingsOutlined/>,items:[['Users','/admin/users'],['Offices','/admin/offices'],['Risk Categories','/admin/risk-categories'],['Settings','/admin/settings']]}]}];
-const pageNames:Record<string,string>={'/dashboard':'Executive Dashboard','/governance/objectives':'Strategic Objectives','/governance/decisions':'Decision Register','/risks':'Risk Register','/risks/heat-map':'Risk Heat Map','/compliance/obligations':'Compliance Obligations','/compliance/findings':'Compliance Findings','/monitoring/alerts':'Monitoring Alerts','/ai/decision-support':'AI Decision Support','/ai/history':'AI Review History','/reports':'Reports','/audit':'Audit Trail','/admin/users':'Users','/admin/offices':'Offices','/admin/risk-categories':'Risk Categories','/admin/settings':'Settings'};
-export function AppShell({children}:{children:ReactNode}){const [mobile,setMobile]=useState(false);const [open,setOpen]=useState<Record<string,boolean>>({Governance:true,'Risk Management':true,Compliance:true});const nav=useNavigate();const loc=useLocation();const {user,logout}=useAuth();const notice=useQuery({queryKey:['notification-count'],queryFn:async()=>Number((await api.get('/notifications/',{params:{is_read:false}})).data.count||0),refetchInterval:60000});const initials=useMemo(()=>user?.full_name.split(' ').filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'GR',[user]);
-const sidebar=<Box sx={{height:'100%',display:'flex',flexDirection:'column'}}><Stack direction="row" alignItems="center" spacing={1.5} sx={{height:76,px:2.5}}><Box sx={{width:38,height:38,borderRadius:2,bgcolor:'primary.main',color:'white',display:'grid',placeItems:'center',fontWeight:800,letterSpacing:'.03em'}}>G</Box><Box><Typography variant="h5" color="primary.dark" letterSpacing=".06em">GRACE</Typography><Typography variant="caption" color="text.secondary">Limay Polytechnic College</Typography></Box></Stack><Box sx={{flex:1,overflowY:'auto',px:1.5,py:1.5}}>{groups.map(group=><Box key={group.section} sx={{mb:1.5}}><Typography variant="overline" sx={{display:'block',px:1.5,pt:1,color:'#788078',fontWeight:750,fontSize:'.65rem',letterSpacing:'.09em'}}>{group.section}</Typography><List disablePadding>{group.items.map(g=><Box key={g.label}><ListItemButton selected={loc.pathname===g.path} onClick={()=>g.path?nav(g.path):setOpen(v=>({...v,[g.label]:!v[g.label]}))} sx={{borderRadius:1.5,minHeight:43,mb:.25,color:'#4F594F','&.Mui-selected':{bgcolor:'primary.light',color:'primary.dark','& .MuiListItemIcon-root':{color:'primary.main'}},'&.Mui-selected:hover':{bgcolor:'primary.light'}}}><ListItemIcon sx={{minWidth:38,color:'inherit','& svg':{fontSize:20}}}>{g.icon}</ListItemIcon><ListItemText primary={g.label} primaryTypographyProps={{fontSize:'.84rem',fontWeight:loc.pathname===g.path?700:550}}/>{g.items&&(open[g.label]?<ExpandLess fontSize="small"/>:<ExpandMore fontSize="small"/>)}</ListItemButton>{g.items&&<Collapse in={open[g.label]}><List disablePadding>{g.items.map(([label,path])=><ListItemButton key={path} selected={loc.pathname===path} onClick={()=>{nav(path);setMobile(false)}} sx={{pl:5.75,pr:1.5,borderRadius:1.5,minHeight:36,mb:.15,'&.Mui-selected':{color:'primary.dark',bgcolor:'primary.light'},'&.Mui-selected:hover':{bgcolor:'primary.light'}}}><ListItemText primary={label} primaryTypographyProps={{fontSize:'.79rem',fontWeight:loc.pathname===path?700:500}}/></ListItemButton>)}</List></Collapse>}</Box>)}</List></Box>)}</Box><Box sx={{p:1.5}}><Divider sx={{mb:1}}/><ListItemButton onClick={async()=>{await logout();nav('/login')}} sx={{borderRadius:1.5}}><Avatar sx={{width:34,height:34,mr:1.25,bgcolor:'secondary.light',color:'secondary.main',fontSize:'.76rem',fontWeight:750}}>{initials}</Avatar><ListItemText primary={user?.full_name} secondary={toTitleCase(user?.role||'')} primaryTypographyProps={{fontSize:'.8rem',fontWeight:650,noWrap:true}} secondaryTypographyProps={{fontSize:'.67rem',noWrap:true}}/><LogoutOutlined sx={{fontSize:19,color:'text.secondary'}}/></ListItemButton></Box></Box>;
-const current=pageNames[loc.pathname]||'Record Detail';return <Box sx={{display:'flex',minHeight:'100vh'}}><AppBar className="no-print" position="fixed" color="inherit" elevation={0} sx={{ml:{lg:`${width}px`},width:{lg:`calc(100% - ${width}px)`},borderBottom:'1px solid',borderColor:'divider',bgcolor:'rgba(255,255,255,.96)',backdropFilter:'blur(10px)'}}><Toolbar sx={{minHeight:'68px!important',px:{xs:2,md:3}}}><IconButton sx={{display:{lg:'none'},mr:1}} onClick={()=>setMobile(true)}><Menu/></IconButton><Stack direction="row" alignItems="center" spacing={.75} color="text.secondary"><Typography variant="body2">GRACE</Typography><ChevronRight sx={{fontSize:15}}/><Typography variant="body2" color="text.primary" fontWeight={650}>{current}</Typography></Stack><Box sx={{flex:1}}/><Tooltip title="Unread Notifications"><IconButton onClick={()=>nav('/monitoring/alerts')} sx={{mr:1}}><Badge badgeContent={notice.data||0} color="error" max={9}><NotificationsNoneOutlined/></Badge></IconButton></Tooltip><Divider orientation="vertical" flexItem sx={{my:2,mr:1.5}}/><Stack direction="row" alignItems="center" spacing={1.2}><Avatar sx={{width:34,height:34,bgcolor:'primary.main',fontSize:'.75rem',fontWeight:750}}>{initials}</Avatar><Box sx={{display:{xs:'none',sm:'block'}}}><Typography variant="body2" fontWeight={700}>{user?.full_name}</Typography><Typography variant="caption" color="text.secondary">{toTitleCase(user?.role||'')}</Typography></Box></Stack></Toolbar></AppBar><Drawer className="no-print" variant="permanent" sx={{display:{xs:'none',lg:'block'},width,[`& .MuiDrawer-paper`]:{width,borderRight:'1px solid #E3E9E1'}}}>{sidebar}</Drawer><Drawer open={mobile} onClose={()=>setMobile(false)} sx={{display:{lg:'none'},[`& .MuiDrawer-paper`]:{width}}}>{sidebar}</Drawer><Box component="main" sx={{flex:1,minWidth:0,width:'100%',pt:'68px',pb:5}}><Box sx={{width:'100%'}}>{children}</Box></Box></Box>}
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AppBar, Avatar, Badge, Box, Breadcrumbs, Collapse, Drawer, IconButton, List, ListItemButton,
+  ListItemIcon, ListItemText, Stack, Toolbar, Tooltip, Typography } from '@mui/material';
+import { DashboardOutlined, GavelOutlined, WarningAmberOutlined, FactCheckOutlined,
+  PsychologyOutlined, AssessmentOutlined, HistoryOutlined, AdminPanelSettingsOutlined,
+  ExpandMore, LogoutOutlined, Menu, NotificationsNoneOutlined, Close } from '@mui/icons-material';
+import { useQuery } from '@tanstack/react-query';
+import { Link, matchPath, useLocation } from 'react-router-dom';
+import { api } from '../api/client';
+import { useAuth } from '../auth/useAuth';
+import { toTitleCase } from '../utils/text';
+
+const width = 250;
+type NavLink = { label: string; to: string };
+type Section = { label: string; icon: ReactNode; links: NavLink[] };
+const dashboard: NavLink = { label: 'Executive Dashboard', to: '/dashboard' };
+const alerts: NavLink = { label: 'Monitoring Alerts', to: '/monitoring/alerts' };
+const reports: NavLink = { label: 'Reports', to: '/reports' };
+const audit: NavLink = { label: 'Audit Trail', to: '/audit' };
+const sections: Section[] = [
+  { label: 'Governance', icon: <GavelOutlined/>, links: [
+    { label: 'Strategic Objectives', to: '/governance/objectives' }, { label: 'Decision Register', to: '/governance/decisions' },
+  ] },
+  { label: 'Risk Management', icon: <WarningAmberOutlined/>, links: [
+    { label: 'Risk Register', to: '/risks' }, { label: 'Mitigation Actions', to: '/risks/mitigations' }, { label: 'Risk Heat Map', to: '/risks/heat-map' },
+  ] },
+  { label: 'Compliance', icon: <FactCheckOutlined/>, links: [
+    { label: 'Compliance Obligations', to: '/compliance/obligations' }, { label: 'Compliance Findings', to: '/compliance/findings' },
+    { label: 'Corrective Actions', to: '/compliance/corrective-actions' },
+  ] },
+  { label: 'AI Decision Support', icon: <PsychologyOutlined/>, links: [
+    { label: 'Decision Support', to: '/ai/decision-support' }, { label: 'Review History', to: '/ai/history' },
+  ] },
+];
+const administration: Section = { label: 'Administration', icon: <AdminPanelSettingsOutlined/>, links: [
+  { label: 'Users', to: '/administration/users' }, { label: 'Offices', to: '/administration/offices' },
+  { label: 'Risk Categories', to: '/administration/risk-categories' }, { label: 'Settings', to: '/administration/settings' },
+] };
+const detailRoutes = [
+  ['Risk Assessment', '/risks/:id', '/risks'], ['Register Risk', '/risks/new', '/risks'],
+  ['Mitigation Action', '/risks/mitigations/:id', '/risks/mitigations'],
+  ['Strategic Objective', '/governance/objectives/:id', '/governance/objectives'],
+  ['KPI Measurements', '/governance/kpis/:id', '/governance/objectives'],
+  ['Governance Decision', '/governance/decisions/:id', '/governance/decisions'],
+  ['Edit Decision', '/governance/decisions/:id/edit', '/governance/decisions'],
+  ['Record Decision', '/governance/decisions/new', '/governance/decisions'],
+  ['Compliance Obligation', '/compliance/obligations/:id', '/compliance/obligations'],
+  ['Compliance Finding', '/compliance/findings/:id', '/compliance/findings'],
+  ['Corrective Action', '/compliance/corrective-actions/:id', '/compliance/corrective-actions'],
+  ['Alert Detail', '/monitoring/alerts/:id', '/monitoring/alerts'],
+  ['Advisory Review', '/ai/reviews/:id', '/ai/history'], ['Report Preview', '/reports/:slug', '/reports'],
+];
+const itemStyle = {
+  color: '#E3F0E7', borderRadius: 1.5, minHeight: 42, mb: 0.25,
+  '&:hover': { bgcolor: '#284839' }, '&.Mui-selected, &.Mui-selected:hover': { bgcolor: '#D9F2DC', color: '#113B20' },
+  '&.Mui-focusVisible': { outlineColor: '#B5EAB9', outlineOffset: -2 },
+};
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const [mobile, setMobile] = useState(false);
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const { pathname } = useLocation();
+  const { user, logout } = useAuth();
+  const main = useRef<HTMLElement>(null);
+  const groups = user?.role === 'SYSTEM_ADMIN' ? [...sections, administration] : sections;
+  const all = [dashboard, alerts, reports, audit, ...groups.flatMap(group => group.links)];
+  const exact = all.find(link => link.to === pathname);
+  const detail = [...detailRoutes].reverse().find(([, route]) => matchPath(route, pathname));
+  const current = exact?.label ?? detail?.[0] ?? 'GRACE';
+  const activePath = exact?.to ?? detail?.[2];
+  const parent = detail && !exact ? all.find(link => link.to === detail[2]) : undefined;
+  const name = user?.full_name || user?.username || '';
+  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase() || 'GR';
+  const notice = useQuery({
+    queryKey: ['/monitoring/alerts/', 'open-count'],
+    queryFn: async () => (await api.get<{ count: number }>('/monitoring/alerts/', { params: { status: 'OPEN' } })).data.count,
+    refetchInterval: 60_000, enabled: Boolean(user),
+  });
+  useEffect(() => {
+    document.title = `${current} | GRACE`;
+    main.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }, [current, pathname]);
+
+  const makeLink = (link: NavLink, icon?: ReactNode) => <Box component="li" key={link.to}><ListItemButton component={Link}
+    to={link.to} selected={activePath === link.to} aria-current={pathname === link.to ? 'page' : undefined}
+    onClick={() => setMobile(false)} sx={{ ...itemStyle, pl: icon ? 1.5 : 5.5, minHeight: icon ? 42 : 39 }}>
+    {icon && <ListItemIcon sx={{ minWidth: 34, color: 'inherit' }}>{icon}</ListItemIcon>}
+    <ListItemText primary={link.label} slotProps={{ primary: { variant: 'body2', fontWeight: activePath === link.to ? 750 : 500 } }}/>
+  </ListItemButton></Box>;
+  const sidebar = (isMobile = false) => <Stack sx={{ height: '100%' }}>
+    <Stack direction="row" spacing={1.25} alignItems="center" sx={{ px: 2, minHeight: 82 }}>
+      <Box sx={{ width: 38, height: 38, flexShrink: 0, borderRadius: 2, display: 'grid', placeItems: 'center',
+        bgcolor: '#C8F3CC', color: '#123A1F', fontWeight: 850 }}>G</Box>
+      <Box sx={{ flex: 1 }}><Typography fontWeight={800} letterSpacing=".08em">GRACE</Typography>
+        <Typography variant="caption" sx={{ color: '#BCD5C4' }}>Limay Polytechnic College</Typography></Box>
+      {isMobile && <IconButton aria-label="Close navigation" onClick={() => setMobile(false)} sx={{ color: 'inherit' }}><Close/></IconButton>}
+    </Stack>
+    <Box component="nav" aria-label="Main navigation" sx={{ flex: 1, overflowY: 'auto', px: 1.5, py: 1 }}>
+      <List disablePadding>
+        {makeLink(dashboard, <DashboardOutlined/>)}
+        {makeLink(alerts, <NotificationsNoneOutlined/>)}
+        {groups.map(group => {
+          const open = expanded[group.label] ?? group.links.some(link => link.to === activePath);
+          return <Box component="li" key={group.label}>
+            <ListItemButton component="button" type="button" aria-expanded={open} sx={{ ...itemStyle, width: '100%' }}
+              onClick={() => setExpanded(values => ({ ...values, [group.label]: !open }))}>
+              <ListItemIcon sx={{ minWidth: 34, color: 'inherit' }}>{group.icon}</ListItemIcon>
+              <ListItemText primary={group.label} slotProps={{ primary: { variant: 'body2', fontWeight: 650 } }}/>
+              <ExpandMore fontSize="small" sx={{ transform: open ? 'rotate(180deg)' : 'none' }}/>
+            </ListItemButton>
+            <Collapse in={open} unmountOnExit><List disablePadding>{group.links.map(link => makeLink(link))}</List></Collapse>
+          </Box>;
+        })}
+        {makeLink(reports, <AssessmentOutlined/>)}
+        {makeLink(audit, <HistoryOutlined/>)}
+      </List>
+    </Box>
+    <Stack direction="row" spacing={1.25} alignItems="center" sx={{ p: 1.75, borderTop: '1px solid #375446' }}>
+      <Avatar sx={{ bgcolor: '#C8F3CC', color: '#133D23', width: 32, height: 32, fontSize: '.8rem' }}>{initials}</Avatar>
+      <Box sx={{ flex: 1, minWidth: 0 }}><Typography variant="body2" noWrap fontWeight={700}>{name}</Typography>
+        <Typography variant="caption" sx={{ color: '#BCD5C4' }}>{toTitleCase(user?.role ?? '')}</Typography></Box>
+      <Tooltip title="Sign Out"><IconButton aria-label="Sign out" onClick={() => void logout()} sx={{ color: 'inherit' }}><LogoutOutlined/></IconButton></Tooltip>
+    </Stack>
+  </Stack>;
+  const drawerPaper = { width, bgcolor: '#173629', color: '#F8FFF8', border: 0 };
+  return <Box sx={{ display: 'flex', minHeight: '100vh' }}>
+    <a className="skip-link" href="#main-content">Skip to main content</a>
+    <AppBar className="no-print" position="fixed" color="inherit" elevation={0} sx={{
+      width: { lg: `calc(100% - ${width}px)` }, borderBottom: '1px solid', borderColor: 'divider',
+    }}>
+      <Toolbar sx={{ minHeight: '64px !important', gap: 1.25 }}>
+        <IconButton aria-label="Open navigation" aria-expanded={mobile} sx={{ display: { lg: 'none' } }} onClick={() => setMobile(true)}><Menu/></IconButton>
+        <Breadcrumbs aria-label="Breadcrumb" maxItems={2} sx={{ flex: 1, minWidth: 0, display: { xs: 'none', sm: 'block' } }}>
+          {pathname !== dashboard.to && <Link className="content-link" to={dashboard.to}>Home</Link>}
+          {parent && <Link className="content-link" to={parent.to}>{parent.label}</Link>}
+          <Typography variant="body2" fontWeight={700} aria-current="page">{current}</Typography>
+        </Breadcrumbs>
+        <Typography variant="body2" noWrap fontWeight={700} sx={{ display: { xs: 'block', sm: 'none' }, flex: 1 }}>{current}</Typography>
+        <Tooltip title="Open Alerts"><IconButton aria-label={`Open monitoring alerts (${notice.data ?? 0} open)`} component={Link} to="/monitoring/alerts?status=OPEN">
+          <Badge badgeContent={notice.data} color="error" max={99}><NotificationsNoneOutlined/></Badge>
+        </IconButton></Tooltip>
+        <Avatar sx={{ bgcolor: 'primary.light', color: 'primary.dark', width: 34, height: 34, fontSize: '.8rem' }}>{initials}</Avatar>
+      </Toolbar>
+    </AppBar>
+    <Drawer variant="permanent" className="no-print" sx={{ display: { xs: 'none', lg: 'block' }, width, flexShrink: 0,
+      '& .MuiDrawer-paper': drawerPaper }}>{sidebar()}</Drawer>
+    <Drawer className="no-print" open={mobile} onClose={() => setMobile(false)} sx={{ display: { lg: 'none' }, '& .MuiDrawer-paper': drawerPaper }}>{sidebar(true)}</Drawer>
+    <Box component="main" id="main-content" tabIndex={-1} ref={main} sx={{ flex: 1, minWidth: 0, pt: '64px', pb: 5, outline: 'none' }}>
+      <Box sx={{ maxWidth: 1700, mx: 'auto' }}>{children}</Box>
+    </Box>
+  </Box>;
+}
