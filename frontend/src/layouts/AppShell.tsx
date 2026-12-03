@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, matchPath, useLocation } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../auth/useAuth';
+import { LpcLogo } from '../components/LpcLogo';
 import { toTitleCase } from '../utils/text';
 
 const width = 250;
@@ -90,8 +91,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   </ListItemButton></Box>;
   const sidebar = (isMobile = false) => <Stack sx={{ height: '100%' }}>
     <Stack direction="row" spacing={1.25} alignItems="center" sx={{ px: 2, minHeight: 82 }}>
-      <Box sx={{ width: 38, height: 38, flexShrink: 0, borderRadius: 2, display: 'grid', placeItems: 'center',
-        bgcolor: '#C8F3CC', color: '#123A1F', fontWeight: 850 }}>G</Box>
+      <LpcLogo size={42}/>
       <Box sx={{ flex: 1 }}><Typography fontWeight={800} letterSpacing=".08em">GRACE</Typography>
         <Typography variant="caption" sx={{ color: '#BCD5C4' }}>Limay Polytechnic College</Typography></Box>
       {isMobile && <IconButton aria-label="Close navigation" onClick={() => setMobile(false)} sx={{ color: 'inherit' }}><Close/></IconButton>}
